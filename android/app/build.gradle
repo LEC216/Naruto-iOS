@@ -1,0 +1,30 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.naruto.survival'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.naruto.survival"
+        minSdk 21
+        targetSdk 34
+        versionCode 372
+        versionName "3.7.2"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    // 游戏网页内容在仓库根目录的 web/，通过 src/main/assets/web 符号链接打进 APK，
+    // APK 内路径为 assets/web/index.html
+}

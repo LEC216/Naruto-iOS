@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="忍界生存战">
+<meta name="description" content="忍界生存战 v3.7.2 网页版：佐助选点麒麟头落雷、小樱蓄力认真一拳；支持电脑、安卓、iPhone/iPad 的触屏与键盘操作，可安装离线游玩。">
+<meta name="theme-color" content="#17252b">
+<title>忍界生存战 v3.7.2 · 全平台网页版</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<style>
+  html {
+    width: 100%; height: 100%; background: #0d1418; overflow: hidden;
+  }
+  html, body {
+    margin: 0; padding: 0;
+    background: #0d1418; overflow: hidden;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; touch-action: none;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    position: fixed; inset: 0;
+    width: 100%; height: 100vh; height: 100dvh;
+  }
+  #game {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; outline: none;
+  }
+  #loading {
+    position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+    color: #9fb6b2; font: 16px/1.6 sans-serif; pointer-events: none; text-align: center;
+    white-space: pre-wrap; padding: 24px; box-sizing: border-box;
+  }
+  #err {
+    position: fixed; left: 8px; bottom: 8px; z-index: 99; color: #ff6b6b;
+    font: 12px/1.5 monospace; background: rgba(0,0,0,0.75); padding: 8px 10px;
+    max-width: 92vw; white-space: pre-wrap; border-radius: 6px; display: none;
+  }
+  #rotate-hint {
+    display: none; position: fixed; inset: 0; z-index: 30; align-items: center; justify-content: center;
+    text-align: center; color: #f2d28b; font: 700 20px/1.7 "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: rgba(8, 14, 18, 0.94); padding: 24px; box-sizing: border-box;
+  }
+  /* 手机横屏时提示转回竖屏；电脑窗口/平板大屏不受影响。 */
+  @media (orientation: landscape) and (max-height: 600px) and (pointer: coarse) {
+    #rotate-hint { display: flex; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game" role="img" aria-label="忍界生存战游戏画面"></canvas>
+<div id="loading">正在加载…</div>
+<div id="err"></div>
+<div id="rotate-hint">请将手机竖过来<br>本游戏以竖屏游玩</div>
+<noscript><div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;background:#0d1418;z-index:50;padding:24px;text-align:center">请启用 JavaScript 后刷新页面。</div></noscript>
+<script>
+  // 加载保护：按顺序加载 core.js → render.js → main.js，失败自动重试（带随机参数破缓存）
+  (function () {
+    var loading = document.getElementById('loading');
+    var errBox = document.getElementById('err');
+    function showErr(msg) {
+      errBox.style.display = 'block';
+      errBox.textContent = '加载出错：' + msg;
+    }
+    window.addEventListener('error', function (e) {
+      var msg = (e && e.message) || '';
+      if (e && e.target && e.target.tagName && e.target.tagName !== 'SCRIPT') return;
+      if (/favicon|Script error/i.test(msg)) return;
+      showErr(msg || '未知错误');
+    });
+
+    var files = ['core.js', 'render.js', 'main.js'];
+    var idx = 0;
+
+    function loadNext() {
+      if (idx >= files.length) {
+        if (window.NarutoCore && window.NarutoRender && window.__game) {
+          loading.style.display = 'none';
+        } else {
+          showErr('脚本已加载但初始化不完整，请刷新');
+        }
+        return;
+      }
+      var name = files[idx];
+      var s = document.createElement('script');
+      s.src = name;
+      s.async = false;
+      var tried = 0;
+      s.onerror = function () {
+        tried++;
+        if (tried < 4) {
+          loading.textContent = '加载 ' + name + ' 失败，重试 ' + tried + '…';
+          setTimeout(function () { idx--; loadNext(); }, 300 * tried);
+        } else {
+          showErr('无法加载 ' + name + '（请检查网络/刷新）');
+        }
+      };
+      s.onload = function () {
+        loading.textContent = '加载中… ' + (idx + 1) + '/' + files.length;
+        idx++;
+        loadNext();
+      };
+      document.body.appendChild(s);
+      // 5 秒还没触发 onload/onerror（手机浏览器偶发挂起）：强制重试
+      setTimeout(function () {
+        if (idx === files.indexOf(name)) {
+          s.onerror && s.onerror();
+        }
+      }, 5000);
+    }
+    loadNext();
+  })();
+</script>
+</body>
+</html>
