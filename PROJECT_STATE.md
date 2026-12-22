@@ -1,6 +1,6 @@
 # 忍界生存战 iOS 项目状态
 
-更新日期：2026-12-22
+更新日期：2026-12-23
 
 ## 当前阶段
 - 已登记项目三（火影忍者小游戏 iOS 版），独立仓库 `LEC216/Naruto-iOS`、分支 `main`。
@@ -12,7 +12,7 @@
 - iOS README 显示包名 `com.naruto.survival.ios`、最低 iOS 14、目标 arm64。此为现有源码描述，未验证实际 IPA。
 
 ## 进行中
-- 手动构建流程已提交 main（`9242a5d`），首次 [Actions 构建](https://github.com/LEC216/Naruto-iOS/actions/runs/51079699213) 前三次未分配构建机，第四次仍排队时按授权取消。四次均为 runner_id=0、steps=[]，未上传产物，无法判断编译结果。23:31 按用户授权在同一原始记录重排第 5 次（macos-15，job 157780431969），已确认进入队列；后台继续监控。两套资源的 67 个共享非入口文件一致，离线 Chromium 请求映射测试进入战斗，尚未验证 WKWebView。
+- 手动构建流程已提交 main（`9242a5d`），首次 [Actions 构建](https://github.com/LEC216/Naruto-iOS/actions/runs/51079699213) 前三次未分配构建机，第四次仍排队时按授权取消。四次均为 runner_id=0、steps=[]，未上传产物，无法判断编译结果。23:31 按用户授权在同一原始记录重排第 5 次（macos-15），截止 00:18 该记录已至第 7 次尝试，job 157805954079 cancelled，runner_id=0、steps=[]，仍未获得机器，未开始编译。两套资源的 67 个共享非入口文件一致，离线 Chromium 请求映射测试进入战斗，尚未验证 WKWebView。
 
 - Intel 复验（`5086ae1`，[Actions 构建](https://github.com/LEC216/Naruto-iOS/actions/runs/51092146020)）23:26 结束，job 157764760262 已取消，runner_id=0、steps=[]，未开始编译。
 
@@ -21,7 +21,7 @@
 - 用户确认拥有现有游戏代码和素材的分发授权，第三方授权未经独立审计。Linux 缺少 Xcode，编译、验包、自签与真机运行待验证。
 
 ## 下一步
-- 已完成用户批准的 macos-15-intel 手动复验一次，仍未分配机器。保留 Xcode 16.4 和 iOS arm64 目标，等待原 macOS 构建记录第 5 次尝试结果；仅将核验成功的未签名测试 IPA 上传至公开 Actions，保留一天。不发布 Release，不擅自重跑。
+- 已完成用户批准的 macos-15-intel 手动复验一次，仍未分配机器。保留 Xcode 16.4 和 iOS arm64 目标，原 macOS 构建记录第 7 次也已取消；等待用户决定是否继续错峰重排；仅将核验成功的未签名测试 IPA 上传至公开 Actions，保留一天。不发布 Release，不擅自重跑。
 
 ## 关键决定
 - 与 LECM iOS、LECM-Android 独立维护，不能混用源码、日志或配置。
