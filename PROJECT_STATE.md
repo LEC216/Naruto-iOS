@@ -16,7 +16,7 @@
 
 - Intel 复验（`5086ae1`，[Actions 构建](https://github.com/LEC216/Naruto-iOS/actions/runs/51092146020)）23:26 结束，job 157764760262 已取消，runner_id=0、steps=[]，未开始编译。
 
-- 00:42 经用户同意新增 `codemagic.yaml`（`dac9c1a`），使用独立 Codemagic M2、Xcode 16.4，调用原 `ios/build.sh` 并校验 ZIP 中的未签名 IPA 与原文件一致；输出 `Naruto-iOS-3.7.2-372-unsigned.zip`，仅手动触发，无发布配置。用户已连接仓库并手动开始构建（[Codemagic 构建](https://codemagic.io/app/6b2aa7f1e8d1cda99fbedd8b/build/6b2aa93bc27e67b17a69f2a3)）。用户下载的 9,191,424 字节 ZIP 缺少尾部，外层 deflate 数据短 1,527 字节，内层 IPA 中央目录截断，但所有 95 条本地文件/目录记录、CRC 和实际数据完整；81 个仓库原样资源 Git blob hash 一致，编译的 storyboard 和原生可执行文件均在包内。已恢复 IPA（SHA256 `a82a36f3ed14e1a730e470b67658bebfd103a770cdf6f48fb340890c865d92d2`）和仅含 ASCII 命名 IPA 的 ZIP（SHA256 `4d73b5c5862d7739f431cff5fb3827edac2081e7b5ec5d87ea9234488ccfa98b`），两层均通过 CRC/解压检查。核验 bundle ID `com.naruto.survival.ios`、3.7.2(372)、arm64、iOS 14.0、Mach-O 无签名及嵌入描述文件。已私下交付用户；不是原始同字节 IPA，真实测试仍待侧载。
+- 00:42 经用户同意新增 `codemagic.yaml`（`dac9c1a`），使用独立 Codemagic M2、Xcode 16.4，调用原 `ios/build.sh` 并校验 ZIP 中的未签名 IPA 与原文件一致；输出 `Naruto-iOS-3.7.2-372-unsigned.zip`，仅手动触发，无发布配置。用户已连接仓库并手动开始构建（Codemagic 首次构建）。用户下载的 9,191,424 字节 ZIP 缺少尾部，外层 deflate 数据短 1,527 字节，内层 IPA 中央目录截断，但所有 95 条本地文件/目录记录、CRC 和实际数据完整；81 个仓库原样资源 Git blob hash 一致，编译的 storyboard 和原生可执行文件均在包内。已恢复 IPA（SHA256 `a82a36f3ed14e1a730e470b67658bebfd103a770cdf6f48fb340890c865d92d2`）和仅含 ASCII 命名 IPA 的 ZIP（SHA256 `4d73b5c5862d7739f431cff5fb3827edac2081e7b5ec5d87ea9234488ccfa98b`），两层均通过 CRC/解压检查。核验 bundle ID `com.naruto.survival.ios`、3.7.2(372)、arm64、iOS 14.0、Mach-O 无签名及嵌入描述文件。已私下交付用户；不是原始同字节 IPA，真实测试仍待侧载。
 
 ## 卡点与待验证
 - 新增 iOS 工作流仅支持手动触发。安卓工作流包含指向原仓库的硬编码发布地址，未经核对修正及用户明确授权不得运行。
