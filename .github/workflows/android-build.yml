@@ -44,9 +44,9 @@ jobs:
         run: gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/gradle.log
 
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v3
         with:
-          name: 忍界生存战-debug-apk
+          name: apk
           path: android/app/build/outputs/apk/debug/*.apk
 
   publish:
@@ -56,9 +56,9 @@ jobs:
       contents: write
     steps:
       - name: Download built APK
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v3
         with:
-          name: 忍界生存战-debug-apk
+          name: apk
           path: apk
       - name: Publish APK to repository downloads
         env:
