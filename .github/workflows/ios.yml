@@ -1,5 +1,5 @@
 name: iOS unsigned test
-run-name: 构建忍界生存战 v3.7.2 首个 iOS 测试 IPA
+run-name: Intel 构建机复验忍界生存战 v3.7.2 测试 IPA
 on:
   workflow_dispatch:
 
@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 15
     env:
       DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
