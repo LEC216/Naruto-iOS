@@ -16,7 +16,7 @@ for name in core.js render.js main.js assets icons; do
   diff -qr "../web/$name" "$src/www/$name"
 done
 plutil -lint "$plist"
-for pair in CFBundleShortVersionString=3.7.2 CFBundleVersion=372 MinimumOSVersion=14.0 UILaunchStoryboardName=LaunchScreen CFBundleIdentifier=com.naruto.survival.ios; do
+for pair in CFBundleShortVersionString=4.0.4 CFBundleVersion=396 MinimumOSVersion=14.0 UILaunchStoryboardName=LaunchScreen CFBundleIdentifier=com.naruto.survival.ios; do
   [[ "$(/usr/libexec/PlistBuddy -c "Print :${pair%=*}" "$plist")" == "${pair#*=}" ]] || { echo "Expected $pair" >&2; exit 1; }
 done
 exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")

@@ -29,7 +29,8 @@
     ATTACK_AUTO: true,
     SKILL_CD_NARUTO: 8.0,
     SKILL_CD_HASHIRAMA: 12.0,
-    KIRIN_CD: 20.0,             // 佐助奥义冷却（原 9 秒）
+    KIRIN_CD: 20.0,
+    MADARA_ULT_CD: 30.0, MADARA_MINI_CD: 9.0, MADARA_SUSANOO_DURATION: 10.0,             // 佐助奥义冷却（原 9 秒）
     KIRIN_FALL: 0.8,            // 麒麟从天而降的动画时长
     KIRIN_TICK_INTERVAL: 0.4,   // 落地后每段雷电的间隔
     KIRIN_TICKS: 5,             // 共 5 段持续雷电伤害（合计等于原 200 伤害）
@@ -87,6 +88,40 @@
     CRAB_SHOT_RANGE: 420,
     CRAB_SHOT_RADIUS: 9,
     CRAB_SHOT_DAMAGE_MULT: 1.0,         // 螃蟹远程伤害 = 自身普通攻击伤害
+    // ---------------- v3.7.3 新增 ----------------
+    // 奥义全屏背景演出（佐助「千鸟·麒麟」、小樱「怪力·认真一拳」）
+    ULT_BG_FADE: 0.18,          // 背景淡入
+    ULT_BG_FADE_OUT: 0.22,      // 背景淡出
+    ULT_BG_DIM: 0.62,           // 背景压暗强度（0~1）
+    ULT_FX_SHAKE_HZ: 9.0,       // 奥义演出期镜头抖动频率（每下抖动的快慢）
+    ULT_FX_SHAKE_STRENGTH: 0.85,// 奥义演出期镜头抖动幅度倍率（覆盖普通震屏）
+    // 三下震屏节奏：两次抖动（各 JOLT_DUR 秒）+ 收尾一次更强的冲击
+    ULT_SHAKE_JOLT_DUR: 0.12,
+    ULT_SHAKE_JOLT_GAP: 0.18,
+    ULT_SHAKE_END_DUR: 0.30,
+    ULT_SHAKE_END_DELAY: 0.12,
+    // 春野樱「樱花跃」：冲刺全程无敌
+    SAKURA_JUMP_INVULN: true,
+    // 宇智波佐助 小技能「火遁·豪火球」
+    FIREBALL_CD: 6.0,           // 冷却
+    FIREBALL_RADIUS: 34,        // 火球碰撞半径
+    FIREBALL_SPEED: 620,        // 飞行速度
+    FIREBALL_RANGE: 560,        // 最大射程（吃「奥义范围」强化）
+    FIREBALL_EXPLOSION_RADIUS: 150, // 爆炸圆形范围半径（吃「奥义范围」强化）
+    FIREBALL_DAMAGE: 100,       // 对范围内敌人的固定伤害
+    // 漩涡鸣人 小技能「影分身之术」（升级提升分身数量与继承属性）
+    SHADOW_CLONE_BASE_COUNT: 2,     // 初始分身数量
+    SHADOW_CLONE_COUNT_PER_LV: 1,   // 每级 +1 个（上限 5 个）
+    SHADOW_CLONE_MAX_COUNT: 5,
+    SHADOW_CLONE_BASE_INHERIT: 0.5, // 初始继承属性比例（自身一半）
+    SHADOW_CLONE_INHERIT_PER_LV: 0.1, // 每级 +10%
+    SHADOW_CLONE_MAX_INHERIT: 1.0,
+    SHADOW_CLONE_CD: 12.0,          // 冷却
+    SHADOW_CLONE_HP_RATIO: 0.5,     // 分身生命 = 对应属性 × 0.5
+    SHADOW_CLONE_SPEED: 135,        // 分身索敌移动速度
+    SHADOW_CLONE_FOLLOW_DIST: 90,   // 没敌人时跟在鸣人身边的距离
+    SHADOW_CLONE_ATTACK_CD: 0.7,    // 分身普攻冷却
+    SHADOW_CLONE_ATTACK_RANGE: 150, // 分身普攻射程
     // v3.7.2 普通刷新的相对权重（顺序同 SUMMONS：地狱犬…螃蟹）。
     // 蜈蚣、犀牛会周期性触发震屏，所以降低随机刷新率：1/9≈11.1% → 4.6% / 3.3%；其他七种相应略升。
     SPAWN_WEIGHTS: [1.0, 1.0, 1.0, 0.35, 1.0, 0.25, 1.0, 1.0, 1.0],
@@ -143,7 +178,9 @@
     naruto: {
       name: '漩涡鸣人', skillName: '螺旋丸', color: '#f0a34b',
       skillCd: CONFIG.SKILL_CD_NARUTO, skillRadius: 310, skillDamage: 160,
-      skillDesc: '螺旋丸 · 范围 160 伤害'
+      skillDesc: '螺旋丸 · 范围 160 伤害',
+      miniName: '影分身之术',
+      miniDesc: '2 个分身（升级 +数量/属性）· 只放普攻 · 优先被锁定'
     },
     hashirama: {
       name: '千手柱间', skillName: '仙法·木遁·真数千手', color: '#5da66c',
@@ -153,17 +190,21 @@
     sasuke: {
       name: '宇智波佐助', skillName: '千鸟·麒麟', color: '#6c7fd8',
       skillCd: CONFIG.KIRIN_CD, skillRadius: 330, skillDamage: 200,
-      skillDesc: '拖动选点 · 麒麟头雷电 · 5段 + 2秒麻痹'
+      skillDesc: '拖动选点 · 麒麟头雷电 · 5段 + 2秒麻痹',
+      miniName: '火遁·豪火球',
+      miniDesc: '向指定方向发射大火球 · 爆炸圆形范围 100 伤害'
     },
     sakura: {
       name: '春野樱', skillName: '怪力·认真一拳', color: '#e271a4',
       skillCd: 9.5, skillRadius: CONFIG.SAKURA_ULT_RANGE, skillDamage: CONFIG.SAKURA_ULT_DAMAGE,
-      skillDesc: '蓄力冲击波 · 首个命中巨额伤害 · 身后 80% 溅射'
+      skillDesc: '蓄力冲击波 · 首个命中巨额伤害 · 身后 80% 溅射',
+      jumpName: '樱花跃',
+      jumpDesc: '拖动冲刺 · 冲刺全程无敌'
     },
     madara: {
       name: '宇智波斑', skillName: '须佐能乎', color: '#9a4a4a',
-      skillCd: 11.0, skillRadius: 380, skillDamage: 260,
-      skillDesc: '须佐能乎 · 大范围 260 伤害'
+      skillCd: CONFIG.MADARA_ULT_CD, skillRadius: 99999, skillDamage: 99999,
+      skillDesc: '短按天碍震星 · 长按完全体须佐能乎 10 秒', miniName: '双面须佐能乎', miniDesc: '蓝色双面须佐 · 自身周围中范围斩击'
     }
   };
 
@@ -181,6 +222,7 @@
       mode: 'play',
       time: 0,
       player: { x: CONFIG.W / 2, y: 700, hp: CONFIG.HP_MAX, maxHp: CONFIG.HP_MAX },
+      facingX: 1, facingY: 0,
       enemies: [],
       minions: [],
       effects: [],
@@ -227,8 +269,20 @@
       skillAim: { active: false, dx: 0, dy: 0 },   // 鸣人/佐助/小樱奥义拖动瞄准（由入口输入层写入）
       screenShake: 0, screenShakeMax: 0,           // 镜头震动剩余时间 / 初始时长
       screenShakeStrength: 0,                       // 震动幅度倍率（认真一拳 > 犀牛 > 蜈蚣破土）
+      screenShakeFx: false,                         // 奥义演出期：持续抖动 + 三下冲击节奏（不衰减）
+      screenShakeJolts: [],                         // 三下震屏的待触发时间点（相对屏幕时间）
+      screenShakeJoltSeq: 0,
       screenFlash: 0, screenFlashMax: 0,           // 认真一拳命中的白闪
-      playerAtkStyle: ''
+      // v3.7.3 奥义全屏背景（佐助/小樱奥义）与新增小技能状态
+      ultBg: null,                                  // {kind, age, total, fadeIn, fadeOut, dim, shakeDone}
+      fireballCd: 0,                                // 佐助小技能冷却
+      fireballAim: { active: false, dx: 0, dy: 0 }, // 小技能拖动瞄准（输入层写入）
+      shadowCloneCd: 0,                             // 鸣人小技能冷却
+      shadowLevel: 0,                               // 影分身之术等级（升级提升数量与继承属性）
+      shadowClones: [],                             // 鸣人影分身
+      cloneId: 1,
+      playerAtkStyle: '',
+      madaraSusanooT: 0, madaraAttackAnim: 0, madaraNormalAttackAnim: 0, madaraSkillLock: 0, madaraMiniCd: 0, madaraMiniLock: 0, madaraMiniImpact: 0, madaraRebornUsed: false, madaraFacingX: 1, madaraFacingY: 0, madaraMeteor: null
     };
     refreshDerived(g);
     return g;
@@ -245,12 +299,122 @@
     var d = Math.max(0, Number(duration) || 0);
     var s = Math.max(0, strength === undefined ? 1 : Number(strength) || 0);
     if (!(d > 0) || !(s > 0)) return;
+    // 奥义全屏演出期间震屏完全由奥义节奏接管，普通的（蜈蚣/犀牛/拳）不叠加。
+    if (g.screenShakeFx) return;
     var currentPower = (g.screenShake || 0) * (g.screenShakeStrength || 0);
     if (d * s >= currentPower) {
       g.screenShake = d;
       g.screenShakeMax = d;
       g.screenShakeStrength = s;
     }
+  }
+
+  // 三下震屏节奏（全部由时间点控制）：t0 抖 1 下，间隔 ULT_SHAKE_JOLT_GAP 再抖 1 下，
+  // 最后再落一下更重的收尾震。每下都有独立的时间窗口，间隙回落轻抖，
+  // 看起来是“震、震、震”三下，而不是一直抖。startDelay 用来让三下对齐到命中时刻。
+  function scheduleTripleShake(g, startDelay) {
+    var t0 = Math.max(0, Number(startDelay) || 0);
+    var gap = CONFIG.ULT_SHAKE_JOLT_DUR + CONFIG.ULT_SHAKE_JOLT_GAP;
+    var endAt = t0 + 2 * gap + CONFIG.ULT_SHAKE_END_DELAY;
+    g.ultShakeEnd = endAt + CONFIG.ULT_SHAKE_END_DUR + 0.3;
+    return [
+      { at: t0, start: t0, dur: CONFIG.ULT_SHAKE_JOLT_DUR, amp: 0.7, kind: 'jolt' },
+      { at: t0 + gap, start: t0 + gap, dur: CONFIG.ULT_SHAKE_JOLT_DUR, amp: 0.7, kind: 'jolt' },
+      { at: endAt, start: endAt, dur: CONFIG.ULT_SHAKE_END_DUR, amp: 1.25, kind: 'impact' }
+    ];
+  }
+
+  // 第三下：收尾重震（独立于前两下，触发后额外加一段更重更长的抖动）。
+  function triggerUltImpactShake(g) {
+    if (!g) return;
+    g.screenShakeJolts.push({ at: 0, dur: CONFIG.ULT_SHAKE_END_DUR, amp: 1.25, kind: 'impact' });
+    g.ultShakesDone = (g.ultShakesDone || 0) + 1;
+  }
+
+  // 一个震动窗口的即时强度（0~1）：窗口内线性衰减，窗口外为 0。
+  function shakeWindowAmp(g) {
+    var list = g.screenShakeJolts || [];
+    var best = 0;
+    for (var i = 0; i < list.length; i++) {
+      var j = list[i];
+      if (j.age === undefined) continue;     // 还没开始或已结束
+      var k = 1 - j.age / Math.max(0.001, j.dur);
+      if (k > 0) best = Math.max(best, k * (j.amp || 1));
+    }
+    return best;
+  }
+
+  // 奥义演出期的角色/怪物抖动幅度（0~1）：演出背景在时按三下节奏抖，间隙回落到很小的轻抖。
+  function ultShakeAmp(g) {
+    if (!g || !g.ultBg) return 0;
+    var w = shakeWindowAmp(g);
+    return Math.max(w, 0.12);   // 间隙轻抖，保证画面一直有“在震”的感觉
+  }
+
+  // 推进奥义震屏节奏：at 倒计时 → 0 时进入窗口（age 从 0 开始），窗口结束后移除。
+  function updateUltShake(g, dt) {
+    if (!g.screenShakeFx) return;
+    var list = g.screenShakeJolts || [];
+    for (var i = list.length - 1; i >= 0; i--) {
+      var j = list[i];
+      if (j.at > 0.000001) {
+        j.at = Math.max(0, j.at - dt);
+        if (j.at <= 0.000001) { j.age = 0; j.at = 0; }
+        continue;
+      }
+      j.age = (j.age || 0) + dt;
+      if (j.age >= j.dur) list.splice(i, 1);
+    }
+  }
+
+  // 启动奥义全屏背景：压暗世界、透出专属背景、角色与怪物随演出同步抖动。
+  // 震屏节奏由 screenShakeJolts 控制（三下），这里只把演出时钟挂好。
+  function startUltFx(g, kind, total) {
+    if (!g || g.mode !== 'play') return null;
+    var t = Math.max(0.05, Number(total) || 0.5);
+    g.ultBg = {
+      kind: kind,                 // 'sasuke' 千鸟·麒麟 / 'sakura' 怪力·认真一拳
+      age: 0,
+      total: t,
+      fadeIn: CONFIG.ULT_BG_FADE,
+      fadeOut: CONFIG.ULT_BG_FADE_OUT,
+      dim: CONFIG.ULT_BG_DIM
+    };
+    g.screenShakeFx = true;
+    g.screenShakeStrength = CONFIG.ULT_FX_SHAKE_STRENGTH;
+    g.screenShake = 0;
+    g.screenShakeMax = 0;
+    g.screenShakeJolts = [];
+    g.ultShakesDone = 0;
+    return g.ultBg;
+  }
+
+  // 清掉奥义演出：恢复普通震屏模式。
+  function endUltFx(g) {
+    if (!g) return;
+    g.ultBg = null;
+    g.screenShakeFx = false;
+    g.screenShake = 0;
+    g.screenShakeMax = 0;
+    g.screenShakeJolts = [];
+  }
+
+  // 全屏演出的背景强度 0~1（淡入/保持/淡出，中间略收紧）。
+  function ultBgAlpha(g) {
+    var u = g && g.ultBg;
+    if (!u) return 0;
+    var a = 1;
+    if (u.age < u.fadeIn) a = Math.max(0, u.age / Math.max(0.001, u.fadeIn));
+    var left = u.total - u.age;
+    if (left < u.fadeOut) a = Math.min(a, Math.max(0, left / Math.max(0.001, u.fadeOut)));
+    return clamp(a, 0, 1);
+  }
+
+  function updateUltFx(g, dt) {
+    var u = g.ultBg;
+    if (!u) return;
+    u.age += dt;
+    if (u.age >= u.total) endUltFx(g);
   }
 
   // 普通刷新加权选择：r∈[0,1)，返回 SUMMONS 下标。便于单元测试且不依赖 Math.random。
@@ -284,7 +448,21 @@
   ];
 
   function effAttackDmg(g) { return 30 * (g.atkMult || 1); }
-  function effAttackCd(g) { return CONFIG.ATTACK_CD * (g.atkCdMult || 1); }
+  // 鸣人「影分身之术」升级（只在鸣人身上、满级后不再出现）
+  var SHADOW_UPGRADE = {
+    id: 'shadow', name: '影分身之术', hero: 'naruto', max: 4,
+    desc: '分身 +1 个、继承属性 +10%（初始 2 个 / 50%）',
+    apply: function (g) { g.shadowLevel = Math.min(4, (g.shadowLevel || 0) + 1); }
+  };
+  function shadowCloneCount(g) {
+    return Math.min(CONFIG.SHADOW_CLONE_MAX_COUNT,
+      CONFIG.SHADOW_CLONE_BASE_COUNT + CONFIG.SHADOW_CLONE_COUNT_PER_LV * (g.shadowLevel || 0));
+  }
+  function shadowCloneInherit(g) {
+    return Math.min(CONFIG.SHADOW_CLONE_MAX_INHERIT,
+      CONFIG.SHADOW_CLONE_BASE_INHERIT + CONFIG.SHADOW_CLONE_INHERIT_PER_LV * (g.shadowLevel || 0));
+  }
+  function effAttackCd(g) { return CONFIG.ATTACK_CD * (g.hero === 'madara' ? (64/27) : 1) * (g.atkCdMult || 1); }
   function effAttackRange(g) { return CONFIG.ATTACK_RANGE * (g.rangeMult || 1); }
   function effSkillRadius(g) { return HEROES[g.hero].skillRadius * (g.skillRadMult || 1); }
   function effSkillCd(g) { return HEROES[g.hero].skillCd * (g.skillCdMult || 1); }
@@ -301,12 +479,22 @@
   }
 
   // 升级三选一：从可选强化里随机 3 个（未满级的优先）
-  function rollChoices(g) {
+  // 角色专属强化（影分身之术）只在对应角色身上出现。
+  function upgradePool(g) {
     var pool = [];
     for (var i = 0; i < UPGRADES.length; i++) {
       var u = UPGRADES[i];
+      if (u.hero && u.hero !== g.hero) continue;
+      if (g.hero === 'madara' && (u.id === 'skrad' || u.id === 'multi')) continue;
       if ((g.upgrades[u.id] || 0) < u.max) pool.push(u);
     }
+    if (SHADOW_UPGRADE && g.hero === SHADOW_UPGRADE.hero &&
+        (g.upgrades[SHADOW_UPGRADE.id] || 0) < SHADOW_UPGRADE.max) pool.push(SHADOW_UPGRADE);
+    return pool;
+  }
+
+  function rollChoices(g) {
+    var pool = upgradePool(g);
     // 洗牌
     for (var k = pool.length - 1; k > 0; k--) {
       var j = (Math.random() * (k + 1)) | 0;
@@ -318,11 +506,13 @@
   function chooseUpgrade(g, id) {
     var u = null;
     for (var i = 0; i < UPGRADES.length; i++) if (UPGRADES[i].id === id) u = UPGRADES[i];
+    if (!u && SHADOW_UPGRADE && SHADOW_UPGRADE.id === id && g.hero === SHADOW_UPGRADE.hero) u = SHADOW_UPGRADE;
     if (!u) return false;
     if ((g.upgrades[id] || 0) >= u.max) return false;
     g.upgrades[id] = (g.upgrades[id] || 0) + 1;
     u.apply(g);
     refreshDerived(g);
+    if (u.hero) refreshShadowClones(g);
     g.choosing = false;
     g.choices = [];
     g.pendingLevels = Math.max(0, g.pendingLevels - 1);
@@ -537,7 +727,22 @@
   /* ---------------- 玩家动作 ---------------- */
 
   function playerAttack(g) {
-    if (g.attackCd > 0 || g.mode !== 'play' || g.choosing) return false;
+    if (g.attackCd > 0 || g.mode !== 'play' || g.choosing || (g.hero === 'madara' && g.madaraSkillLock > 0)) return false;
+    if (g.hero === 'madara') {
+      var full=g.madaraSusanooT>0;
+      g.attackCd=full?1.5:(g.attackCdMax||CONFIG.ATTACK_CD);
+      if(full)g.madaraAttackAnim=0.72;else g.madaraNormalAttackAnim=0.62;
+      var hasMove=g.input&&Math.abs(g.input.x)+Math.abs(g.input.y)>0.05,mdx=hasMove?g.input.x:(g.madaraFacingX||g.facingX||1),mdy=hasMove?g.input.y:(g.madaraFacingY||g.facingY||0);
+      var ml=Math.sqrt(mdx*mdx+mdy*mdy)||1;mdx/=ml;mdy/=ml;
+      var mr=full?285:190,hits=[];
+      for(var mi=0;mi<g.enemies.length;mi++){var me=g.enemies[mi];if(!isEnemyTargetable(me))continue;var vx=me.x-g.player.x,vy=me.y-g.player.y,dd=Math.sqrt(vx*vx+vy*vy);if(dd>mr+me.radius||dd<0.001)continue;if(full&&((vx*mdx+vy*mdy)/dd)<0.342)continue;hits.push({i:mi,d:dd});}
+      hits.sort(function(a,b){return a.d-b.d;});
+      // 普通形态自动锁定最近目标，攻击方向跟随目标；伤害范围仍覆盖周围整圈敌人。
+      if(!full&&hits.length){var aim=g.enemies[hits[0].i],ax=aim.x-g.player.x,ay=aim.y-g.player.y,al=Math.sqrt(ax*ax+ay*ay)||1;mdx=ax/al;mdy=ay/al;g.madaraFacingX=mdx;g.madaraFacingY=mdy;}
+      if(full){g.effects.push({type:'madara_blade_fan',x:g.player.x,y:g.player.y,dx:mdx,dy:mdy,t:0.72,ttl:0.72});for(var mf=hits.length-1;mf>=0;mf--)damageEnemy(g,hits[mf].i,999999,true);}
+      else{g.effects.push({type:'madara_arm_sweep',x:g.player.x,y:g.player.y,dx:mdx,dy:mdy,t:0.62,ttl:0.62});for(var mn=hits.length-1;mn>=0;mn--)damageEnemy(g,hits[mn].i,(g.attackDmg||30)*1.6);}
+      return true;
+    }
     if (g.hero === 'sakura') return sakuraAttackNow(g);
     g.attackCd = g.attackCdMax || CONFIG.ATTACK_CD;
     var dmg = g.attackDmg || 30;
@@ -751,10 +956,16 @@
     g.sakuraCharge = 0;
     g.sakuraDash = {
       x: g.player.x, y: g.player.y, startX: g.player.x, startY: g.player.y,
-      dirX: ux, dirY: uy, remaining: CONFIG.SAKURA_JUMP_DIST, hit: {}
+      dirX: ux, dirY: uy, remaining: CONFIG.SAKURA_JUMP_DIST, hit: {},
+      startedAt: g.time                    // 樱花跃期间无敌
     };
     if (g.sakuraAim) { g.sakuraAim.active = false; g.sakuraAim.dx = 0; g.sakuraAim.dy = 0; }
     return true;
+  }
+
+  // 当前是否处于无敌：樱花跃冲刺期间全程无敌。
+  function isPlayerInvulnerable(g) {
+    return !!(g && ((g.hero === 'sakura' && (g.sakuraDash || (g.sakuraUlt && g.sakuraUlt.phase === 'charge'))) || (g.hero === 'madara' && (g.madaraSusanooT > 0 || g.madaraMiniLock > 0))));
   }
 
   function updateSakuraDash(g, dt) {
@@ -859,9 +1070,11 @@
     var dmg = g.skillDamage || h.skillDamage;
     g.skillCd = g.skillCdMax || h.skillCd;
     g.skillFlash = 0.35;
+    if(g.hero==='madara'){g.madaraSkillLock=Math.max(g.madaraSkillLock||0,3.2);g.skillCd=CONFIG.MADARA_ULT_CD;g.skillCdMax=CONFIG.MADARA_ULT_CD;g.madaraMeteor={x:g.player.x,y:g.player.y,t:3.2,ttl:3.2,hit:false};g.effects.push({type:'madara_double_susanoo_ult',x:g.player.x,y:g.player.y,t:3.2,ttl:3.2});g.effects.push({type:'madara_meteor',x:g.player.x,y:g.player.y,t:3.2,ttl:3.2});triggerScreenShake(g,1.35,1.45);setBanner(g,'天碍震星！双面须佐召唤陨石！',2.4,'skill');return true;}
 
     if (g.hero === 'naruto') {
       // 鸣人奥义：大螺旋丸 —— 沿拖动方向飞到落点，落地后原地旋转、变大 50%，再爆炸
+
       var aimPoint = skillAimPoint(g, aimDx, aimDy);
       var tx, ty;
       if (aimPoint) {
@@ -886,8 +1099,9 @@
         x: g.player.x, y: g.player.y,
         tx: tx, ty: ty,
         phase: 'fly', t: 0, spin: 0,
-        baseRadius: radius * 0.45,     // 落地后先这么大，再长大 50%
-        radius: radius * 0.45,
+        baseRadius: radius * 0.30,     // 视觉球体缩小约三分之一
+        radius: radius * 0.30,
+        blastRadius: radius * 0.45, // 保留原始爆炸伤害半径
         damage: dmg,
         hitList: {}
       });
@@ -897,14 +1111,19 @@
 
     if (g.hero === 'sasuke') {
       // 佐助奥义：麒麟落到拖动选定的目标点，落地后持续 5 段雷电；未击败的目标麻痹 2 秒。
+      // v3.7.3：释放期间套上全屏背景（角色与怪物都出现），并触发三下震屏。
       var kAim = skillAimPoint(g, aimDx, aimDy);
+      var kirinTotal = CONFIG.KIRIN_FALL + (CONFIG.KIRIN_TICKS - 1) * CONFIG.KIRIN_TICK_INTERVAL + CONFIG.KIRIN_LINGER;
       g.kirin = {
         x: kAim ? kAim.x : g.player.x, y: kAim ? kAim.y : g.player.y, radius: radius,
         age: 0, fallDuration: CONFIG.KIRIN_FALL,
         tickInterval: CONFIG.KIRIN_TICK_INTERVAL, ticksTotal: CONFIG.KIRIN_TICKS,
         ticksDone: 0, nextTick: CONFIG.KIRIN_FALL, perTick: dmg / CONFIG.KIRIN_TICKS,
-        endAge: CONFIG.KIRIN_FALL + (CONFIG.KIRIN_TICKS - 1) * CONFIG.KIRIN_TICK_INTERVAL + CONFIG.KIRIN_LINGER
+        endAge: kirinTotal,
+        shakeDone: false
       };
+      startUltFx(g, 'sasuke', kirinTotal);          // 全屏背景：持续到雷电余辉结束
+      g.screenShakeJolts = scheduleTripleShake(g, 0); // 第一下现在抖，紧随第二下，落地再震一下
       setBanner(g, '千鸟·麒麟！', 1.4, 'skill');
       return true;
     }
@@ -912,6 +1131,7 @@
     if (g.hero === 'sakura') {
       // 春野樱奥义：锁定方向 → 短暂蓄力 → 认真一拳冲击波。
       // 命中在蓄力结束瞬间一次性结算：路径首个目标吃全额，其身后的路径目标吃 80% 溅射。
+      // v3.7.3：蓄力期间即套上全屏背景（角色与怪物都出现），出拳瞬间三下震屏。
       g.lastSakuraUlt = null;
       g.sakuraUlt = {
         phase: 'charge', t: 0,
@@ -919,10 +1139,12 @@
         chargeDuration: CONFIG.SAKURA_ULT_CHARGE,
         releaseDuration: CONFIG.SAKURA_ULT_RELEASE,
         damage: dmg, range: radius, halfWidth: sakuraUltHalfWidth(g),
-        hit: false
+        hit: false, shakeDone: false
       };
       // 蓄力会打断原有自动蓄力；不继承普通近身拳的蓄力倍率。
       g.sakuraCharge = 0;
+      startUltFx(g, 'sakura', CONFIG.SAKURA_ULT_CHARGE + 0.18 + 2 * (CONFIG.ULT_SHAKE_JOLT_DUR + CONFIG.ULT_SHAKE_JOLT_GAP) + CONFIG.ULT_SHAKE_END_DELAY + CONFIG.ULT_SHAKE_END_DUR + 0.1);
+      g.screenShakeJolts = scheduleTripleShake(g, CONFIG.SAKURA_ULT_CHARGE); // 出拳瞬间：震、震、重震
       setBanner(g, '认真一拳 · 蓄力中…', 0.8, 'skill');
       return true;
     }
@@ -939,6 +1161,267 @@
     g.effects.push({ type: 'nova', x: g.player.x, y: g.player.y, r: radius, t: 0.45, ttl: 0.45, color: h.color });
     setBanner(g, h.skillName + '！', 1.4, 'skill');
     return true;
+  }
+
+  function castMadaraMini(g){
+    if(!g||g.hero!=='madara'||g.mode!=='play'||g.choosing||g.madaraMiniCd>0)return false;
+    g.madaraMiniCd=CONFIG.MADARA_MINI_CD;g.madaraSkillLock=Math.max(g.madaraSkillLock||0,0.72);
+    if(g.madaraSusanooT>0){
+      var dx=g.input&&Math.abs(g.input.x)+Math.abs(g.input.y)>0.05?g.input.x:(g.madaraFacingX||1);
+      var dy=g.input&&Math.abs(g.input.x)+Math.abs(g.input.y)>0.05?g.input.y:(g.madaraFacingY||0);
+      var len=Math.sqrt(dx*dx+dy*dy)||1;dx/=len;dy/=len;
+      var sx=g.player.x,sy=g.player.y,ex=sx+dx*690,ey=sy+dy*690,hw=58;
+      g.effects.push({type:'madara_ground_crack',x:sx,y:sy,dx:dx,dy:dy,len:690,halfWidth:hw,t:1.5,ttl:1.5});
+      g.effects.push({type:'madara_susanoo_slash',x:sx,y:sy,dx:dx,dy:dy,len:690,halfWidth:hw,t:0.5,ttl:0.5});
+      var victims=[];
+      for(var q=0;q<g.enemies.length;q++){
+        var e=g.enemies[q],vx=e.x-sx,vy=e.y-sy,along=vx*dx+vy*dy,side=Math.abs(vx*(-dy)+vy*dx);
+        if(along>=0&&along<=690+e.radius&&side<=hw+e.radius)victims.push(e);
+      }
+      for(var v=victims.length-1;v>=0;v--){var ix=g.enemies.indexOf(victims[v]);if(ix>=0)damageEnemy(g,ix,(g.skillDamage||260)*1.65);}
+      setBanner(g,'须佐双刀·地裂斩！',1.4,'skill');
+      return true;
+    }
+    var radius=245*(g.skillRadMult||1);
+    g.madaraSkillLock=Math.max(g.madaraSkillLock||0,1.0);g.madaraMiniLock=1.0;g.madaraMiniImpact=0.82;
+    g.effects.push({type:'madara_half_slam',x:g.player.x,y:g.player.y,t:1.0,ttl:1.0,r:radius});
+    setBanner(g,'半身须佐·重拳砸地！',1.2,'skill');return true;
+  }
+  function updateMadaraMini(g,dt){
+    if(!g||g.hero!=='madara'||g.madaraMiniImpact<=0)return;
+    g.madaraMiniImpact=Math.max(0,g.madaraMiniImpact-dt);
+    if(g.madaraMiniImpact===0){var radius=245*(g.skillRadMult||1);
+      for(var a=g.enemies.length-1;a>=0;a--)if(dist(g.enemies[a],g.player)<=radius+g.enemies[a].radius)damageEnemy(g,a,(g.skillDamage||260)*0.72);
+      for(var b=g.minions.length-1;b>=0;b--)if(dist(g.minions[b],g.player)<=radius)g.minions.splice(b,1);
+      g.effects.push({type:'madara_half_impact',x:g.player.x,y:g.player.y,r:radius,t:0.55,ttl:0.55});triggerScreenShake(g,0.38,1.0);
+    }
+  }
+  function updateMadaraMeteor(g,dt){
+    if(!g||g.hero!=='madara'||!g.madaraMeteor)return;
+    var m=g.madaraMeteor;m.t=Math.max(0,m.t-dt);
+    if(m.t<=0&&!m.hit){m.hit=true;
+      for(var i=g.enemies.length-1;i>=0;i--)damageEnemy(g,i,999999,true);
+      for(var j=g.minions.length-1;j>=0;j--)g.minions.splice(j,1);
+      g.effects.push({type:'madara_meteor_impact',x:m.x,y:m.y,r:1800*(g.skillRadMult||1),t:1.05,ttl:1.05});g.screenFlash=0.28;g.screenFlashMax=0.28;triggerScreenShake(g,1.05,1.6);g.madaraMeteor=null;
+    }
+  }
+  function activateMadaraSusanoo(g){
+    if(!g||g.hero!=='madara'||g.mode!=='play'||g.choosing||g.skillCd>0)return false;
+    g.skillCd=CONFIG.MADARA_ULT_CD;g.skillCdMax=CONFIG.MADARA_ULT_CD;g.madaraSusanooT=CONFIG.MADARA_SUSANOO_DURATION;g.madaraMiniLock=0;g.madaraMiniImpact=0;
+    g.effects.push({type:'madara_susanoo_on',x:g.player.x,y:g.player.y,t:0,ttl:0.9});setBanner(g,'完全体须佐能乎！无敌 10 秒',2,'skill');triggerScreenShake(g,0.45,0.9);return true;
+  }
+
+  /* ---------------- v3.7.3：宇智波佐助 小技能「火遁·豪火球」 ---------------- */
+
+  function fireballRange(g) { return CONFIG.FIREBALL_RANGE * (g.skillRadMult || 1); }
+  function fireballExplosionRadius(g) { return CONFIG.FIREBALL_EXPLOSION_RADIUS * (g.skillRadMult || 1); }
+
+  // 释放「火遁·豪火球」：向指定方向发射一个大火球，碰到敌人后在落点爆炸，
+  // 对圆形范围内的所有敌人造成 100 点伤害。aimDx/aimDy 为输入层给的拖动方向；
+  // 不传时朝最近的敌人（没有敌人就朝下方）。
+  function castFireball(g, aimDx, aimDy) {
+    if (!g || g.mode !== 'play' || g.choosing) return false;
+    if (g.hero !== 'sasuke') return false;
+    if (g.fireballCd > 0) return false;
+    var dx = Number(aimDx) || 0, dy = Number(aimDy) || 0;
+    var len = Math.sqrt(dx * dx + dy * dy);
+    if (!(len > 0.001)) {
+      var tgt = null, best = 1e9;
+      for (var i = 0; i < g.enemies.length; i++) {
+        var e = g.enemies[i];
+        if (!isEnemyTargetable(e)) continue;
+        var d = dist(e, g.player);
+        if (d < best) { best = d; tgt = e; }
+      }
+      if (tgt) { dx = tgt.x - g.player.x; dy = tgt.y - g.player.y; }
+      else { dx = 0; dy = 1; }
+      len = Math.sqrt(dx * dx + dy * dy) || 1;
+    }
+    dx /= len; dy /= len;
+    g.fireballCd = CONFIG.FIREBALL_CD * (g.skillCdMult || 1);
+    g.projectiles.push({
+      kind: 'fireball',
+      x: g.player.x + dx * 30, y: g.player.y + dy * 30,
+      vx: dx * CONFIG.FIREBALL_SPEED, vy: dy * CONFIG.FIREBALL_SPEED,
+      radius: CONFIG.FIREBALL_RADIUS,
+      traveled: 0, range: fireballRange(g),
+      explosionRadius: fireballExplosionRadius(g),
+      damage: CONFIG.FIREBALL_DAMAGE,
+      t: 0, spin: Math.random() * 6.28
+    });
+    g.effects.push({ type: 'fire_breathe', x: g.player.x, y: g.player.y, dx: dx, dy: dy, t: 0.22, ttl: 0.22, color: '#ff9a3c' });
+    if (g.fireballAim) { g.fireballAim.active = false; g.fireballAim.dx = 0; g.fireballAim.dy = 0; }
+    return true;
+  }
+
+  // 火球爆炸：圆形范围（半径 explosionRadius）内的敌人各受到 damage 点伤害。
+  function fireballExplode(g, x, y, radius, damage) {
+    for (var i = g.enemies.length - 1; i >= 0; i--) {
+      var e = g.enemies[i];
+      if (dist(e, { x: x, y: y }) <= radius + e.radius) damageEnemy(g, i, damage);
+      if (g.mode !== 'play') break;
+    }
+    for (var m = g.minions.length - 1; m >= 0; m--) {
+      if (dist(g.minions[m], { x: x, y: y }) <= radius) g.minions.splice(m, 1);
+    }
+    g.effects.push({ type: 'fire_explosion', x: x, y: y, r: radius, t: 0.55, ttl: 0.55, color: '#ff8a2a' });
+    g.lastFireball = { x: x, y: y, radius: radius, damage: damage };
+  }
+
+  function updateFireball(g, p, dt, i) {
+    var oldX = p.x, oldY = p.y;
+    var nx = oldX + p.vx * dt, ny = oldY + p.vy * dt;
+    var sx = nx - oldX, sy = ny - oldY, l2 = sx * sx + sy * sy;
+    var hit = null, hitT = 2;
+    if (l2 > 0) {
+      for (var ei = 0; ei < g.enemies.length; ei++) {
+        var ee = g.enemies[ei];
+        if (!isEnemyTargetable(ee)) continue;   // 隐身变色龙 / 遁地蜈蚣不会撞火球
+        var t = ((ee.x - oldX) * sx + (ee.y - oldY) * sy) / l2;
+        if (t < 0 || t > 1 || t >= hitT) continue;
+        var qx = oldX + sx * t, qy = oldY + sy * t;
+        if (Math.sqrt((ee.x - qx) * (ee.x - qx) + (ee.y - qy) * (ee.y - qy)) <= ee.radius + p.radius) {
+          hit = ee; hitT = t;
+        }
+      }
+    }
+    if (hit) {
+      var hx = oldX + sx * hitT, hy = oldY + sy * hitT;
+      g.projectiles.splice(i, 1);
+      fireballExplode(g, hx, hy, p.explosionRadius, p.damage);
+      return;
+    }
+    p.x = nx; p.y = ny;
+    p.traveled += Math.sqrt(p.vx * p.vx + p.vy * p.vy) * dt;
+    if (p.traveled >= p.range) {
+      g.projectiles.splice(i, 1);
+      fireballExplode(g, p.x, p.y, p.explosionRadius, p.damage);
+    }
+  }
+
+  /* ---------------- v3.7.3：漩涡鸣人 小技能「影分身之术」 ---------------- */
+
+  // 释放影分身：生成 shadowCloneCount 个分身（初始 2 个，升级 +数量），
+  // 属性 = 鸣人属性 × shadowCloneInherit（初始 50%，升级 +10%），只会普通攻击；
+  // 敌人会优先锁定分身。再次释放会替换掉旧分身。
+  function castShadowClones(g) {
+    if (!g || g.mode !== 'play' || g.choosing) return false;
+    if (g.hero !== 'naruto' || g.shadowCloneCd > 0) return false;
+    g.shadowCloneCd = CONFIG.SHADOW_CLONE_CD * (g.skillCdMult || 1);
+    spawnShadowClones(g);
+    setBanner(g, '影分身之术！', 1.2, 'skill');
+    return true;
+  }
+
+  function spawnShadowClones(g) {
+    var inherit = shadowCloneInherit(g);
+    var count = shadowCloneCount(g);
+    g.shadowClones = [];
+    for (var i = 0; i < count; i++) {
+      var a = i / count * Math.PI * 2 + 0.4;
+      g.shadowClones.push({
+        id: g.cloneId++, x: g.player.x + Math.cos(a) * 46, y: g.player.y + Math.sin(a) * 46,
+        hp: g.player.maxHp * CONFIG.SHADOW_CLONE_HP_RATIO * inherit,
+        maxHp: g.player.maxHp * CONFIG.SHADOW_CLONE_HP_RATIO * inherit,
+        dmg: (g.attackDmg || 30) * inherit,
+        speed: CONFIG.SHADOW_CLONE_SPEED * inherit,
+        range: CONFIG.SHADOW_CLONE_ATTACK_RANGE * inherit,
+        attackCd: 0.3 + i * 0.15, t: Math.random() * 6.28, inherit: inherit
+      });
+    }
+    g.effects.push({ type: 'clone_puff', x: g.player.x, y: g.player.y, t: 0.4, ttl: 0.4, color: '#f0a34b' });
+  }
+
+  // 升级之后，场上已有分身也要按新的数量与继承属性补强。
+  function refreshShadowClones(g) {
+    if (!g || g.hero !== 'naruto') return;
+    if (!g.shadowClones || !g.shadowClones.length) return;
+    var inherit = shadowCloneInherit(g);
+    var want = shadowCloneCount(g);
+    while (g.shadowClones.length < want) {
+      var a = g.shadowClones.length / want * Math.PI * 2 + 0.4;
+      g.shadowClones.push({
+        id: g.cloneId++, x: g.player.x + Math.cos(a) * 46, y: g.player.y + Math.sin(a) * 46,
+        hp: g.player.maxHp * CONFIG.SHADOW_CLONE_HP_RATIO * inherit,
+        maxHp: g.player.maxHp * CONFIG.SHADOW_CLONE_HP_RATIO * inherit,
+        dmg: (g.attackDmg || 30) * inherit,
+        speed: CONFIG.SHADOW_CLONE_SPEED * inherit,
+        range: CONFIG.SHADOW_CLONE_ATTACK_RANGE * inherit,
+        attackCd: 0, t: Math.random() * 6.28, inherit: inherit
+      });
+    }
+    for (var i = 0; i < g.shadowClones.length; i++) {
+      var c = g.shadowClones[i];
+      c.inherit = inherit;
+      c.maxHp = g.player.maxHp * CONFIG.SHADOW_CLONE_HP_RATIO * inherit;
+      c.hp = Math.min(c.hp, c.maxHp);
+      c.dmg = (g.attackDmg || 30) * inherit;
+      c.speed = CONFIG.SHADOW_CLONE_SPEED * inherit;
+      c.range = CONFIG.SHADOW_CLONE_ATTACK_RANGE * inherit;
+    }
+  }
+
+  function updateShadowClones(g, dt) {
+    var clones = g.shadowClones || [];
+    for (var i = clones.length - 1; i >= 0; i--) {
+      var c = clones[i];
+      var oldX = c.x, oldY = c.y;
+      c.t += dt;
+      c.attackCd = Math.max(0, c.attackCd - dt);
+      // 找最近的敌人：有就追过去放一次普攻，没有就回到鸣人身边。
+      var tgt = null, best = 1e9;
+      for (var ei = 0; ei < g.enemies.length; ei++) {
+        var e = g.enemies[ei];
+        if (!isEnemyTargetable(e)) continue;
+        var d = dist(e, c);
+        if (d < best) { best = d; tgt = e; }
+      }
+      if (tgt) {
+        var gap = best - tgt.radius - 26;
+        if (gap > 4 && best > 0.001) {
+          var tx = (tgt.x - c.x) / best, ty = (tgt.y - c.y) / best;
+          c.x += tx * c.speed * dt; c.y += ty * c.speed * dt;
+        }
+        if (best - tgt.radius <= c.range && c.attackCd <= 0) {
+          c.attackCd = CONFIG.SHADOW_CLONE_ATTACK_CD;
+          g.effects.push({ type: 'rasengan', x: c.x, y: c.y, tx: tgt.x, ty: tgt.y,
+            t: 0.2, ttl: 0.2, color: '#f7b267' });
+          var idx = g.enemies.indexOf(tgt);
+          if (idx >= 0) damageEnemy(g, idx, c.dmg);
+          if (g.mode !== 'play') return;
+        }
+      } else {
+        // 没敌人时跟在鸣人身边
+        var fdx = g.player.x - c.x, fdy = g.player.y - c.y;
+        var fd = Math.sqrt(fdx * fdx + fdy * fdy);
+        if (fd > CONFIG.SHADOW_CLONE_FOLLOW_DIST) {
+          c.x += fdx / fd * c.speed * dt; c.y += fdy / fd * c.speed * dt;
+        }
+      }
+      var mdx = c.x - oldX, mdy = c.y - oldY;
+      c.moving = (mdx * mdx + mdy * mdy) > 0.04;
+      if (c.moving) { var ml = Math.sqrt(mdx * mdx + mdy * mdy); c.facingX = mdx / ml; c.facingY = mdy / ml; }
+    }
+  }
+  // 敌人优先锁定分身：返回离敌人最近的分身（没有则返回 null）。
+  function nearestClone(g, e) {
+    var clones = g.shadowClones || [];
+    var found = null, best = 1e9;
+    for (var i = 0; i < clones.length; i++) {
+      var d = dist(clones[i], e);
+      if (d < best) { best = d; found = clones[i]; }
+    }
+    return found;
+  }
+
+  // 分身受伤：先扣分身的血，不死就结束；打掉了才轮到鸣人。
+  function hurtClone(g, c, dmg) {
+    c.hp -= dmg;
+    if (c.hp <= 0) {
+      var idx = g.shadowClones.indexOf(c);
+      if (idx >= 0) g.shadowClones.splice(idx, 1);
+      g.effects.push({ type: 'clone_puff', x: c.x, y: c.y, t: 0.3, ttl: 0.3, color: '#f0a34b' });
+    }
   }
 
   // 大螺旋丸爆炸
@@ -1063,6 +1546,10 @@
     for (var i = g.projectiles.length - 1; i >= 0; i--) {
       var p = g.projectiles[i];
       p.t = (p.t || 0) + dt;
+      if (p.kind === 'fireball') {
+        updateFireball(g, p, dt, i);
+        continue;
+      }
       if (p.kind === 'big_rasengan') {
         if (p.phase === 'fly') {
           // 飞向目标点
@@ -1086,7 +1573,7 @@
         }
         if (p.phase === 'spin' && p.t >= 0.6) {
           // 变大 50% 后爆炸
-          bigRasenganExplode(g, p.x, p.y, p.radius * 1.6, p.damage);
+          bigRasenganExplode(g, p.x, p.y, (p.blastRadius || p.radius) * (1 + 0.5 * Math.min(1, p.t / 0.6)) * 1.6, p.damage);
           g.projectiles.splice(i, 1);
         }
       } else if (p.kind === 'sakura_kunai') {
@@ -1120,11 +1607,17 @@
         p.traveled += Math.sqrt(p.vx * p.vx + p.vy * p.vy) * dt;
         if (p.traveled >= p.range) g.projectiles.splice(i, 1);
       } else if (p.kind === 'crab_shot') {
-        // 螃蟹的远程弹道：命中玩家后消失，伤害等于其普通攻击。
+        // 螃蟹的远程弹道：命中玩家（有影分身时优先命中分身）后消失。
         p.x += p.vx * dt; p.y += p.vy * dt;
         p.traveled += Math.sqrt(p.vx * p.vx + p.vy * p.vy) * dt;
-        if (dist(p, g.player) <= p.radius + CONFIG.PLAYER_RADIUS) {
-          hurtPlayer(g, p.damage);
+        var clone = nearestClone(g, p);
+        if (clone && dist(p, clone) <= p.radius + 26) {
+          hurtClone(g, clone, p.damage);
+          g.projectiles.splice(i, 1);
+          continue;
+        }
+        if (!clone && dist(p, g.player) <= p.radius + CONFIG.PLAYER_RADIUS) {
+          hurtPlayer(g, p.damage, p.ownerName || '敌方远程攻击');
           g.projectiles.splice(i, 1);
           continue;
         }
@@ -1229,7 +1722,7 @@
 
   function update(g, dt) {
     if (dt > 0.1) dt = 0.1;   // 切后台回来时避免跳帧
-    if (g.mode !== 'play') { g.kirin = null; g.sakuraUlt = null; decay(g, dt); return; }
+    if (g.mode !== 'play') { g.kirin = null; g.sakuraUlt = null; g.ultBg = null; g.shadowClones = []; decay(g, dt); return; }
     // 升级三选一界面打开时冻结世界（不能动、不会挨打）
     if (g.choosing) { return; }
 
@@ -1237,20 +1730,35 @@
     g.attackCd = Math.max(0, g.attackCd - dt);
     g.skillCd = Math.max(0, g.skillCd - dt);
     g.sakuraJumpCd = Math.max(0, (g.sakuraJumpCd || 0) - dt);
+    g.fireballCd = Math.max(0, (g.fireballCd || 0) - dt);
+    g.shadowCloneCd = Math.max(0, (g.shadowCloneCd || 0) - dt);
+    g.madaraMiniCd = Math.max(0, (g.madaraMiniCd || 0) - dt);
+    g.madaraSkillLock = Math.max(0, (g.madaraSkillLock || 0) - dt);
+    if (g.madaraSusanooT > 0) g.madaraSusanooT = Math.max(0, g.madaraSusanooT - dt);
+    g.madaraAttackAnim = Math.max(0, (g.madaraAttackAnim || 0) - dt);
+    g.madaraNormalAttackAnim = Math.max(0, (g.madaraNormalAttackAnim || 0) - dt);
     g.skillFlash = Math.max(0, g.skillFlash - dt);
     g.hitFlash = Math.max(0, g.hitFlash - dt);
     g.screenShake = Math.max(0, (g.screenShake || 0) - dt);
     g.screenFlash = Math.max(0, (g.screenFlash || 0) - dt);
     g.intermission = Math.max(0, g.intermission - dt);
     if (g.banner.t > 0) g.banner.t = Math.max(0, g.banner.t - dt);
+    // 奥义全屏演出 + 三下震屏节奏（先于其它逻辑推进，保证第一下立刻生效）
+    updateUltFx(g, dt);
+    updateUltShake(g, dt);
 
     updatePlayer(g, dt);
+    if (g.mode !== 'play') return;
+    updateMadaraMini(g, dt);
+    updateMadaraMeteor(g, dt);
     if (g.mode !== 'play') return;
     updateAutoAttack(g, dt);
     if (g.mode !== 'play') return;
     updateProjectiles(g, dt);
     if (g.mode !== 'play') return;
     updateKirin(g, dt);
+    if (g.mode !== 'play') return;
+    updateShadowClones(g, dt);
     if (g.mode !== 'play') return;
     updateOrbs(g, dt);
     // 升级选择一出现就冻结世界，避免同一帧后续敌人继续造成伤害。
@@ -1278,11 +1786,19 @@
       if (g.mode !== 'play') return;
       return;   // 冲刺期间不做普通移动/蓄力/奥义
     }
+    if (g.hero === 'madara' && g.madaraMiniLock > 0) {
+      g.madaraMiniLock = Math.max(0, g.madaraMiniLock - dt);
+      g.input = { x: 0, y: 0 };
+      return; // 半身须佐举臂至砸地结束前玩家完全定身，停止跑步姿态
+    }
     var move = g.input || { x: 0, y: 0 };
     var len = Math.sqrt(move.x * move.x + move.y * move.y);
     if (len > 0.01) {
+      g.facingX = move.x; g.facingY = move.y;
+      if (g.hero === 'madara') { g.madaraFacingX = move.x; g.madaraFacingY = move.y; }
       var k = len > 1 ? 1 / len : 1;
       var spd = CONFIG.PLAYER_SPEED * (g.moveMult || 1);
+      if (g.hero === 'madara' && g.madaraSusanooT > 0) spd *= 0.5;
       p.x += move.x * k * spd * dt;
       p.y += move.y * k * spd * dt;
     }
@@ -1296,12 +1812,21 @@
   // 自动攻击：冷却好了就打范围内最近的敌人
   function updateAutoAttack(g, dt) {
     if (g.hero === 'sakura') return;   // 春野樱改由蓄力/苦无/拳逻辑处理
+    if (g.hero === 'madara' && g.madaraSkillLock > 0) return;
     if (g.attackCd > 0) return;
-    var range = g.attackRange;
+    var fullMadara=g.hero==='madara'&&g.madaraSusanooT>0;
+    var range = g.hero==='madara'?(fullMadara?285:190):g.attackRange;
     var has = false;
+    var fx=fullMadara?(g.input&&Math.abs(g.input.x)+Math.abs(g.input.y)>0.05?g.input.x:(g.madaraFacingX||1)):0;
+    var fy=fullMadara?(g.input&&Math.abs(g.input.x)+Math.abs(g.input.y)>0.05?g.input.y:(g.madaraFacingY||0)):0;
+    var fl=Math.sqrt(fx*fx+fy*fy)||1;fx/=fl;fy/=fl;
     for (var i = 0; i < g.enemies.length; i++) {
-      if (!isEnemyTargetable(g.enemies[i])) continue;
-      if (dist(g.enemies[i], g.player) - g.enemies[i].radius <= range) { has = true; break; }
+      var target=g.enemies[i]; if (!isEnemyTargetable(target)) continue;
+      var tx=target.x-g.player.x,ty=target.y-g.player.y,td=Math.sqrt(tx*tx+ty*ty);
+      if (td-target.radius > range) continue;
+      // 普通形态自动索敌不看面朝方向；只有完全体攻击保留朝向判定。
+      if(fullMadara&&td>0.001&&(tx*fx+ty*fy)/td<0.342)continue;
+      has=true;break;
     }
     if (!has) return;
     playerAttack(g);
@@ -1354,7 +1879,10 @@
   // ---------- 九种新通灵兽的专属行为 ----------
 
   function spawnCrabShot(g, e) {
-    var dx = g.player.x - e.x, dy = g.player.y - e.y;
+    // 敌人优先锁定分身：有影分身就朝最近的分身射，没有才朝鸣人。
+    var clone = nearestClone(g, e);
+    var aim = clone || g.player;
+    var dx = aim.x - e.x, dy = aim.y - e.y;
     var len = Math.sqrt(dx * dx + dy * dy);
     if (len < 0.001) return;
     var collisionDmg = e.dmg !== undefined ? e.dmg : SUMMONS[8].dmg;
@@ -1407,7 +1935,7 @@
         // 破土瞬间震屏一次（即使玩家在圈外也触发；伤害仍只对圈内玩家生效）。
         triggerScreenShake(g, 0.30, 0.65);
         if (dist(g.player, e) <= CONFIG.CENTIPEDE_BURROW_RADIUS) {
-          hurtPlayer(g, CONFIG.CENTIPEDE_EMERGE_DAMAGE);
+          hurtPlayer(g, CONFIG.CENTIPEDE_EMERGE_DAMAGE, '蜈蚣');
         }
         e.burrowState = 0;
         e.burrowT = 0;
@@ -1491,9 +2019,11 @@
     e.rhinoChargeRemaining = 0;
     e.rhinoChargeHit = {};
     e.rhinoHitPlayer = false;
+    if (g.shadowClones) for (var ci = 0; ci < g.shadowClones.length; ci++) g.shadowClones[ci].rhinoHit = false;
   }
 
   function rhinoFinishCharge(e) {
+    if (e && e.rhinoCloneHit) e.rhinoCloneHit = {};
     // 冲刺结束或被打断后不再离场：留在原地，转为普通近战追击。
     e.rhinoState = 'spent';
     e.rhinoChargeRemaining = 0;
@@ -1527,13 +2057,15 @@
     if (e.rhinoState === 'lock') {
       if (e.rhinoT === undefined) e.rhinoT = CONFIG.RHINO_LOCK_TIME;
       e.rhinoT -= dt;
-      var ldx = g.player.x - e.x, ldy = g.player.y - e.y;
+      // 敌人优先锁定分身：有影分身就锁最近的分身，没有才锁鸣人。
+      var rTarget = nearestClone(g, e) || g.player;
+      var ldx = rTarget.x - e.x, ldy = rTarget.y - e.y;
       var llen = Math.sqrt(ldx * ldx + ldy * ldy) || 1;
-      e.rhinoDirX = ldx / llen; e.rhinoDirY = ldy / llen;   // 持续锁定：方向每帧跟随玩家
+      e.rhinoDirX = ldx / llen; e.rhinoDirY = ldy / llen;   // 持续锁定：方向每帧跟随目标
       if (e.rhinoT <= 0.000001) {
         e.rhinoState = 'wait';
         e.rhinoT = CONFIG.RHINO_WAIT_TIME;                  // 方向冻结
-        e.rhinoLockDistance = dist(e, g.player);            // 锁定落点：冲刺到玩家锁定时的位置即停，留在场内
+        e.rhinoLockDistance = dist(e, rTarget);             // 锁定落点：冲刺到目标锁定时的位置即停，留在场内
       }
       return;
     }
@@ -1545,6 +2077,7 @@
         e.rhinoChargeRemaining = e.rhinoLockDistance !== undefined ? e.rhinoLockDistance : dist(e, g.player);
         e.rhinoChargeHit = {};
         e.rhinoHitPlayer = false;
+        if (g.shadowClones) for (var cj = 0; cj < g.shadowClones.length; cj++) g.shadowClones[cj].rhinoHit = false;
         // 犀牛开始冲撞时震屏一次（只在 wait→charge 转变处触发，冲刺途中不重复）。
         triggerScreenShake(g, 0.36, 0.78);
       }
@@ -1557,11 +2090,21 @@
     var nx = ox + e.rhinoDirX * step, ny = oy + e.rhinoDirY * step;
     if (!e.rhinoHitPlayer && segmentCircleHit(ox, oy, nx, ny, g.player.x, g.player.y, e.radius + CONFIG.PLAYER_RADIUS)) {
       e.rhinoHitPlayer = true;
-      hurtPlayer(g, g.player.maxHp * CONFIG.RHINO_CHARGE_PERCENT);
+      hurtPlayer(g, g.player.maxHp * CONFIG.RHINO_CHARGE_PERCENT, '犀牛');
       if (g.mode !== 'play') {
         e.x = nx; e.y = ny;
         e.rhinoChargeRemaining = Math.max(0, (e.rhinoChargeRemaining || 0) - step);
         return;
+      }
+    }
+    // 敌人优先锁定分身：路径上扫到分身先打分身（每个分身本次冲刺只吃一次）。
+    var rclones = g.shadowClones || [];
+    for (var rc = 0; rc < rclones.length; rc++) {
+      var rcn = rclones[rc];
+      if (!rcn || rcn.rhinoHit) continue;
+      if (segmentCircleHit(ox, oy, nx, ny, rcn.x, rcn.y, e.radius + 26)) {
+        rcn.rhinoHit = true;
+        hurtClone(g, rcn, rcn.maxHp * CONFIG.RHINO_CHARGE_PERCENT);
       }
     }
     // 先收集被扫过的目标，再结算；地狱犬分裂或目标死亡不会破坏本次扫掠列表。
@@ -1632,7 +2175,10 @@
         }
         if (g.mode !== 'play') return;
       }
-      var dx = p.x - e.x, dy = p.y - e.y;
+      // 敌人优先锁定影分身：有分身时追最近的、攻击最近的分身；没有分身才追鸣人本人。
+      var clone = nearestClone(g, e);
+      var tx = clone ? clone.x : p.x, ty = clone ? clone.y : p.y;
+      var dx = tx - e.x, dy = ty - e.y;
       var d = Math.sqrt(dx * dx + dy * dy);
       if (d > 1) {
         e.x += dx / d * e.speed * dt;
@@ -1644,14 +2190,22 @@
         e.summonCd = (e.summonCd === undefined ? 6.0 : e.summonCd) - dt;
         if (e.summonCd <= 0) { e.summonCd = 6.0; dropMinion(g, e); }
       }
-      // 熊猫每 30 秒召唤一只熊猫；螃蟹间歇性发射普通攻击弹道。
+      // 螃蟹的远程弹道始终朝最终目标（有分身时优先分身）。
+      var playerDist = dist(e, p);
       if (!e.boss && e.summon === 4) updatePandaSummon(g, e, dt);
-      if (!e.boss && e.summon === 8) updateCrabShot(g, e, dt, d);
-      // 接触伤害
-      if (d < e.radius + CONFIG.PLAYER_RADIUS && e.attackCd <= 0) {
+      if (!e.boss && e.summon === 8) updateCrabShot(g, e, dt, clone ? d : playerDist);
+      // 接触伤害：撞到分身就扣分身，撞到鸣人才扣鸣人。
+      if (clone) {
+        if (d < e.radius + 26 && e.attackCd <= 0) {
+          e.attackCd = PAIN_ATTACK_INTERVAL;
+          var dmc = e.boss ? PAIN_DMG[e.kind] : (e.dmg !== undefined ? e.dmg : 4);
+          hurtClone(g, clone, dmc);
+          if (g.mode !== 'play') return;
+        }
+      } else if (d < e.radius + CONFIG.PLAYER_RADIUS && e.attackCd <= 0) {
         e.attackCd = PAIN_ATTACK_INTERVAL;
         var dmg = e.boss ? PAIN_DMG[e.kind] : (e.dmg !== undefined ? e.dmg : 4);
-        hurtPlayer(g, dmg);
+        hurtPlayer(g, dmg, e.name || (e.boss ? PAIN_NAMES[e.kind] : ((SUMMONS[e.summon] && SUMMONS[e.summon].name) || '通灵兽')));
         if (g.mode !== 'play') return;
       }
     }
@@ -1667,21 +2221,26 @@
       m.attackCd = Math.max(0, m.attackCd - dt);
       if (d < m.radius + CONFIG.PLAYER_RADIUS && m.attackCd <= 0) {
         m.attackCd = 1.0;
-        hurtPlayer(g, 2);
+        hurtPlayer(g, 2, '熊猫');
         if (g.mode !== 'play') return;
       }
     }
   }
 
-  function hurtPlayer(g, dmg) {
+  function hurtPlayer(g, dmg, killer) {
     // 胜负一旦确定，本帧后续伤害不能把已胜利/已结束的结果覆盖掉。
     if (g.mode !== 'play') return;
+    // 樱花跃冲刺期间全程无敌：任何来源的伤害（接触、红圈、犀牛冲撞、弹道）都不生效。
+    if ((CONFIG.SAKURA_JUMP_INVULN && isPlayerInvulnerable(g)) || (g.hero==='madara' && g.madaraSusanooT>0)) return;
     g.player.hp -= dmg;
     g.hitFlash = 0.15;
+    if(g.player.hp<=0&&g.hero==='madara'&&!g.madaraRebornUsed){g.madaraRebornUsed=true;g.player.hp=Math.max(1,Math.ceil(g.player.maxHp*0.65));g.hitFlash=0;g.effects.push({type:'madara_rebirth',x:g.player.x,y:g.player.y,t:0,ttl:1});setBanner(g,'秽土转生！斑复活了',2.6,'skill');return;}
     if (g.player.hp <= 0) {
       g.player.hp = 0;
       g.mode = 'over';
-      setBanner(g, '挑战结束', 1, 'bad');
+      g.killerName = killer || '未知敌人';
+      g.deathMessage = '你被' + g.killerName + '击杀';
+      setBanner(g, g.deathMessage, 3.5, 'bad');
     }
   }
 
@@ -1698,6 +2257,7 @@
     g.skillFlash = Math.max(0, g.skillFlash - dt);
     g.screenShake = Math.max(0, (g.screenShake || 0) - dt);
     g.screenFlash = Math.max(0, (g.screenFlash || 0) - dt);
+    if (g.ultBg) { g.ultBg.age += dt; if (g.ultBg.age >= g.ultBg.total) endUltFx(g); }
     for (var i = g.effects.length - 1; i >= 0; i--) {
       g.effects[i].t -= dt;
       if (g.effects[i].t <= 0) g.effects.splice(i, 1);
@@ -1729,7 +2289,14 @@
     refreshDerived: refreshDerived, startSakuraDash: startSakuraDash,
     isDragSkill: isDragSkill, isLocationSkill: isLocationSkill, skillAimPoint: skillAimPoint,
     kirinCastRange: kirinCastRange, sakuraUltHalfWidth: sakuraUltHalfWidth,
-    triggerScreenShake: triggerScreenShake, summonIdForRoll: summonIdForRoll
+    triggerScreenShake: triggerScreenShake, summonIdForRoll: summonIdForRoll,
+    // v3.7.3
+    castFireball: castFireball, fireballRange: fireballRange, fireballExplosionRadius: fireballExplosionRadius,
+    castShadowClones: castShadowClones, shadowCloneCount: shadowCloneCount, shadowCloneInherit: shadowCloneInherit,
+    castMadaraMini: castMadaraMini, activateMadaraSusanoo: activateMadaraSusanoo,
+    isPlayerInvulnerable: isPlayerInvulnerable, ultBgAlpha: ultBgAlpha, ultShakeAmp: ultShakeAmp,
+    startUltFx: startUltFx, endUltFx: endUltFx, scheduleTripleShake: scheduleTripleShake,
+    SHADOW_UPGRADE: SHADOW_UPGRADE, upgradePool: upgradePool
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = core;

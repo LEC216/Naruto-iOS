@@ -2,10 +2,6 @@ name: Deploy web game to GitHub Pages
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'web/**'
-      - '.github/workflows/pages.yml'
 
 permissions:
   contents: read

@@ -1,4 +1,4 @@
-/* 忍界生存战 v3.7.2 —— 全平台入口与输入（触摸/鼠标摇杆 + 键盘 + 手动奥义/樱花跃拖动） */
+/* 忍界生存战 v3.7.3 —— 全平台入口与输入（触摸/鼠标摇杆 + 键盘 + 奥义/樱花跃/小技能拖动） */
 (function () {
   'use strict';
   // 如果依赖脚本没加载好（例如网络中断/缓存错乱），先给出可读提示而不是直接抛错
@@ -20,6 +20,9 @@
   var sakuraAim = { active: false, id: null, cx: 0, cy: 0, dx: 0, dy: 0 };
   // 鸣人（方向）/佐助（选定落点）/小樱（方向）奥义拖动瞄准状态
   var ultAim = { active: false, id: null, cx: 0, cy: 0, dx: 0, dy: 0 };
+  // 佐助小技能「火遁·豪火球」拖动瞄准状态（世界坐标）
+  var miniAim = { active: false, id: null, cx: 0, cy: 0, dx: 0, dy: 0 };
+  var madaraUltPress={active:false,id:null,started:0,fired:false};
   var attackHeld = false, skillHeld = false;  // 已废弃：攻击/奥义改为自动，保留变量避免其它引用报错
   var lastT = 0;
 
@@ -93,9 +96,27 @@
     }
   }
 
+  function clearMiniAim() {
+    miniAim.active = false; miniAim.id = null; miniAim.dx = 0; miniAim.dy = 0;
+    if (state.g && state.g.fireballAim) {
+      state.g.fireballAim.active = false; state.g.fireballAim.dx = 0; state.g.fireballAim.dy = 0;
+    }
+  }
+
   function clearAllAims() {
     clearSakuraAim();
     clearUltAim();
+    clearMiniAim();
+  }
+
+  function setMiniAimFrom(p) {
+    miniAim.dx = p.x - miniAim.cx;
+    miniAim.dy = p.y - miniAim.cy;
+    if (state.g && state.g.fireballAim) {
+      state.g.fireballAim.active = true;
+      state.g.fireballAim.dx = miniAim.dx;
+      state.g.fireballAim.dy = miniAim.dy;
+    }
   }
 
   function setSakuraAimFrom(p) {
@@ -154,7 +175,24 @@
       }
       return;
     }
-    // 奥义按钮（所有角色）：柱间/斑点击立即释放；鸣人/佐助/小樱按住拖动、松手释放。
+    // v3.7.3 小技能按钮：佐助「火遁·豪火球」（按住拖动瞄准，松手发射）、鸣人「影分身之术」（点击释放）。
+    if (state.g && (state.g.hero === 'sasuke' || state.g.hero === 'naruto' || state.g.hero === 'madara') &&
+        R.hitCircle(p, R.MINI_BTN, R.MINI_BTN.r + 8)) {
+      if (state.g.hero === 'madara') { C.castMadaraMini(state.g);
+      } else if (state.g.hero === 'sasuke') {
+        if ((state.g.fireballCd || 0) <= 0 && state.g.mode === 'play' && !state.g.choosing && !miniAim.active) {
+          miniAim.active = true; miniAim.id = e.pointerId;
+          miniAim.cx = p.x; miniAim.cy = p.y; miniAim.dx = 0; miniAim.dy = 0;
+          if (state.g.fireballAim) { state.g.fireballAim.active = true; state.g.fireballAim.dx = 0; state.g.fireballAim.dy = 0; }
+        }
+      } else if ((state.g.shadowCloneCd || 0) <= 0 && state.g.mode === 'play' && !state.g.choosing) {
+        C.castShadowClones(state.g);
+      }
+      return;
+    }
+    // 斑奥义：短按天碍震星，长按 0.5 秒完全体须佐。
+    if(state.g&&state.g.hero==='madara'&&R.hitCircle(p,R.ATTACK_BTN,R.ATTACK_BTN.r+8)){if(state.g.skillCd<=0&&state.g.mode==='play'){madaraUltPress.active=true;madaraUltPress.id=e.pointerId;madaraUltPress.started=Date.now();madaraUltPress.fired=false;}return;}
+    // 其余角色奥义。
     if (state.g && R.hitCircle(p, R.ATTACK_BTN, R.ATTACK_BTN.r + 8)) {
       if (C.isDragSkill(state.g.hero)) {
         if (state.g.skillCd <= 0 && !state.g.sakuraDash && !ultAim.active) {
@@ -178,6 +216,10 @@
   }
 
   function onPointerMove(e) {
+    if (miniAim.active && e.pointerId === miniAim.id) {
+      setMiniAimFrom(worldFromEvent(e));
+      return;
+    }
     if (ultAim.active && e.pointerId === ultAim.id) {
       setUltAimFrom(worldFromEvent(e));
       return;
@@ -195,6 +237,17 @@
   }
 
   function onPointerUp(e) {
+    if(madaraUltPress.active&&e.pointerId===madaraUltPress.id){var held=Date.now()-madaraUltPress.started;if(state.g&&state.g.hero==='madara'&&state.g.mode==='play'&&!state.g.choosing&&state.g.skillCd<=0&&!madaraUltPress.fired){if(held>=500){C.activateMadaraSusanoo(state.g);}else{C.playerSkill(state.g);}}madaraUltPress.active=false;madaraUltPress.id=null;madaraUltPress.fired=false;return;}
+    if (miniAim.active && e.pointerId === miniAim.id) {
+      var mup = worldFromEvent(e);
+      var mdx = mup.x - miniAim.cx, mdy = mup.y - miniAim.cy;
+      var mlen = Math.sqrt(mdx * mdx + mdy * mdy);
+      if (mlen >= 24 && state.g && state.g.mode === 'play' && !state.g.choosing && (state.g.fireballCd || 0) <= 0) {
+        C.castFireball(state.g, mdx, mdy);
+      }
+      clearMiniAim();
+      return;
+    }
     if (ultAim.active && e.pointerId === ultAim.id) {
       var up = worldFromEvent(e);
       var udx = up.x - ultAim.cx, udy = up.y - ultAim.cy;
@@ -220,6 +273,8 @@
     }
   }
   function onPointerCancel(e) {
+    if(madaraUltPress.active&&e.pointerId===madaraUltPress.id){madaraUltPress.active=false;madaraUltPress.id=null;madaraUltPress.fired=false;return;}
+    if (miniAim.active && e.pointerId === miniAim.id) { clearMiniAim(); return; }
     if (ultAim.active && e.pointerId === ultAim.id) { clearUltAim(); return; }
     if (sakuraAim.active && e.pointerId === sakuraAim.id) { clearSakuraAim(); return; }
     if (e.pointerId === joy.id) {
@@ -230,6 +285,7 @@
     keys = {};
     joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0;
     clearAllAims();
+    madaraUltPress.active = false; madaraUltPress.id = null; madaraUltPress.fired = false;
     attackHeld = false; skillHeld = false;
   }
   window.addEventListener('blur', releaseInputs);
@@ -259,6 +315,14 @@
       else if (state.screen === 'over' || state.screen === 'win') startGame(state.hero);
     }
     if (e.code === 'Escape') backToSelect();
+    // v3.7.3 小技能快捷键（PC）：Q 火遁·豪火球（朝最近的敌人）/ 影分身之术
+    if (e.code === 'KeyQ' && state.g && state.g.mode === 'play' && !state.g.choosing) {
+      if (state.g.hero === 'sasuke') {
+        if ((state.g.fireballCd || 0) <= 0) C.castFireball(state.g);
+      } else if (state.g.hero === 'naruto') {
+        if ((state.g.shadowCloneCd || 0) <= 0) C.castShadowClones(state.g);
+      }
+    }
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.code) >= 0) e.preventDefault();
   });
   window.addEventListener('keyup', function (e) { keys[e.code] = false; });
@@ -288,6 +352,12 @@
       g.joy = joy.active
         ? { active: true, x: joy.cx, y: joy.cy, dx: joy.dx, dy: joy.dy }
         : { active: false, x: R.JOY_CENTER.x, y: R.JOY_CENTER.y, dx: 0, dy: 0 };
+      // 斑奥义长按达到 0.5 秒立即变身，不依赖松手事件，兼容 Android WebView 指针取消。
+      if (madaraUltPress.active && !madaraUltPress.fired && Date.now() - madaraUltPress.started >= 500 &&
+          g.hero === 'madara' && g.mode === 'play' && !g.choosing && g.skillCd <= 0) {
+        madaraUltPress.fired = true;
+        C.activateMadaraSusanoo(g);
+      }
       // 卡牌选择界面打开时，冻结世界；键盘 1/2/3 也可选
       if (g.choosing) {
         if (sakuraAim.active || ultAim.active) clearAllAims();

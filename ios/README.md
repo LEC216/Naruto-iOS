@@ -1,9 +1,9 @@
-# 忍界生存战 v3.7.2 · iOS 包体
+# 忍界生存战 v4.0.4 · iOS 包体
 
 `Payload/忍者生存战.app/` 是未签名的 iOS 目录结构：
 
 - `www/` —— 游戏网页资源（WKWebView 加载）
-- `Info.plist` —— Bundle ID `com.naruto.survival.ios`，版本 3.7.2 (372)，最低 iOS 14
+- `Info.plist` —— Bundle ID `com.naruto.survival.ios`，版本 4.0.4 (396)，最低 iOS 14
 - `main.m` —— iOS 壳源码（WKWebView 加载本地 index.html，竖屏）
 - `LaunchScreen.storyboard`、`AppIcon*.png` —— 启动屏、图标
 

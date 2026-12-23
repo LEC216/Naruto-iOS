@@ -1,5 +1,5 @@
 name: iOS unsigned test
-run-name: Intel 构建机复验忍界生存战 v3.7.2 测试 IPA
+run-name: 忍界生存战 v4.0.4 iOS 测试 IPA
 on:
   workflow_dispatch:
 
@@ -21,7 +21,7 @@ jobs:
           bash ios/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: ios-3.7.2-372-unsigned
+          name: ios-4.0.4-396-unsigned
           path: ios/忍界生存战.ipa
           if-no-files-found: error
           retention-days: 1

@@ -1,6 +1,6 @@
 # 忍界生存战 · 源码
 
-「忍界生存战」v3.7.2 的完整源码，包含：
+「忍界生存战」v4.0.4 的游戏源码（iOS 适配），包含：
 
 | 目录 | 内容 |
 | --- | --- |
@@ -25,7 +25,7 @@
 ## 网页版 / 苹果手机
 
 - 网页版可以直接玩：`cd web && python3 serve.py`，然后浏览器打开 `http://127.0.0.1:8765/`。
-- 已配置 GitHub Pages：推送到 `main` 后，`.github/workflows/pages.yml` 会把 `web/` 发布到：
+- 已配置 GitHub Pages：手动运行 Pages 工作流后，`.github/workflows/pages.yml` 会把 `web/` 发布到：
   `https://c22528457-max.github.io/Naruto/`
   iPhone 用 Safari 打开该链接，点「分享 → 添加到主屏幕」即可像 App 一样使用。
 
@@ -36,4 +36,4 @@ iOS 应用必须用苹果开发者证书签名，请在 Mac 上按 `ios/README.m
 
 ## 版本
 
-v3.7.2（versionCode 372），包名 `com.naruto.survival`
+iOS v4.0.4（396），包名 `com.naruto.survival.ios`；安卓壳保留旧版本配置。

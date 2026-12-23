@@ -9,6 +9,8 @@
   var JOY_CENTER = { x: 170, y: 1070 };
   var ATTACK_BTN = { x: 590, y: 1060, r: 82 };
   var SKILL_BTN = { x: 590, y: 850, r: 82 };
+  // v3.7.3：小技能按钮（佐助 火遁·豪火球 / 鸣人 影分身之术）；小樱的樱花跃沿用 SKILL_BTN。
+  var MINI_BTN = { x: 430, y: 820, r: 62 };
   var CARD_NARUTO = { x: 55, y: 520, w: 280, h: 180 };
   var CARD_HASHI = { x: 385, y: 520, w: 280, h: 180 };
 
@@ -157,18 +159,432 @@
     return false;
   }
 
+  // 局内角色立绘：直接复用局外选人卡片的同一张立绘，并按移动方向转身。
+  var portraitFacing = {};
+  function drawHeroPortrait(ctx, heroId, x, y, moving, dx, dy) {
+    var im = portraitImg[heroId];
+    if (!im || !portraitReady[heroId]) return false;
+    var angle = portraitFacing[heroId] || 0;
+    if (moving && (Math.abs(dx) > 0.001 || Math.abs(dy) > 0.001)) {
+      // 立绘默认头朝上：上=0、右=90°、下=180°、左=-90°。
+      angle = Math.atan2(dx, -dy);
+      portraitFacing[heroId] = angle;
+    }
+    var phase = animTime * 14;
+    var stride = moving ? Math.sin(phase) : Math.sin(animTime * 3.2) * 0.12;
+    var hop = moving ? Math.abs(Math.sin(phase)) * 2.8 : 0;
+    var lean = moving ? Math.sin(phase) * 0.045 : 0;
+    var squash = moving ? Math.abs(Math.sin(phase)) * 0.035 : 0;
+    var w = 68 * (1 + squash);
+    var h = 56 * (1 - squash);
+    ctx.save();
+    ctx.translate(x, y - hop);
+    ctx.rotate(angle + lean);
+    ctx.drawImage(im, -w / 2, -h / 2, w, h);
+    ctx.restore();
+    return true;
+  }
+
+  // v3.7.8：统一骨架的四向角色模型。头、躯干、手臂、腿始终属于同一身体朝向；
+  // 向下为正面、向上为背面、左右为侧面，绝不再单独旋转上半身造成腰部扭折。
+  function drawHeroModel(ctx, heroId, x, y, moving, dx, dy) {
+    var styles = {
+      naruto: { suit:'#ef7b22', suit2:'#ff9a35', dark:'#202b3b', hair:'#f6c928', skin:'#f2c39e', band:'#263e59', metal:'#bfc9d2', accent:'#f7e4ad' },
+      sasuke: { suit:'#343d50', suit2:'#536078', dark:'#171d29', hair:'#24232b', skin:'#edc19f', band:'#343e52', metal:'#aab6c7', accent:'#c9d6e9' },
+      sakura: { suit:'#d94d79', suit2:'#f07da0', dark:'#304052', hair:'#ed91b0', skin:'#f3c7a7', band:'#8a3d5b', metal:'#c7cbd0', accent:'#ffe1ed' },
+      hashirama: { suit:'#526d58', suit2:'#718b68', dark:'#332b27', hair:'#3c302b', skin:'#dca980', band:'#554b43', metal:'#b7b8ae', accent:'#d6c7a6' },
+      madara: { suit:'#762b35', suit2:'#a7444c', dark:'#17151b', hair:'#090a10', skin:'#f0d4c4', band:'#30232b', metal:'#c8b9b2', accent:'#d9b66f' }
+    };
+    var s = styles[heroId] || styles.naruto;
+    var dir = 0;
+    if (Math.abs(dx) + Math.abs(dy) > 0.05) dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
+    var side = dir === 1 || dir === 3;
+    var back = dir === 0;
+    var phase = animTime * 13.5;
+    var stride = moving ? Math.sin(phase) : 0;
+    var lift = moving ? Math.abs(Math.sin(phase)) * 2.2 : 0;
+    var bob = moving ? Math.abs(Math.sin(phase * 2)) * 1.15 : Math.sin(animTime * 2.4) * 0.18;
+    var facing = dir === 3 ? -1 : 1;
+    ctx.save();
+    ctx.translate(x, y - bob);
+    // 脚下阴影保持在世界平面，不跟随身体转向。
+    ctx.fillStyle = 'rgba(0,0,0,.32)';
+    ctx.beginPath(); ctx.ellipse(0, 19, 13, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 所有肢体都在同一身体局部坐标内：髋部、膝部、脚踝连续摆动。
+    function drawLeg(sign, phaseOffset, far) {
+      var swing = moving ? Math.sin(phase + phaseOffset) * 0.48 : 0.025;
+      var knee = moving ? Math.max(0, Math.sin(phase + phaseOffset)) * 0.28 : 0;
+      ctx.save();
+      if (side) {
+        if (far) ctx.globalAlpha *= 0.48;
+        ctx.translate(facing * (far ? -1.5 : 1.5), 5);
+        ctx.rotate(swing * facing);
+      } else {
+        ctx.translate(sign * 4.7, 5);
+        ctx.rotate(swing); // 两腿相位相差半周期，不能再按 far 额外反转，否则会同向摆动。
+      }
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = s.dark; ctx.lineWidth = 6.2;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 7); ctx.stroke();
+      ctx.translate(0, 7); ctx.rotate(knee);
+      ctx.strokeStyle = s.suit; ctx.lineWidth = 5.4;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 7.2); ctx.stroke();
+      ctx.fillStyle = '#202631'; ctx.beginPath(); ctx.ellipse(side ? facing * 2.5 : 1, 8, 4.8, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#aeb7c0'; ctx.fillRect(side ? facing * 1.5 : -1.8, 6.8, 3.5, 1.1);
+      ctx.restore();
+    }
+    drawLeg(-1, Math.PI, true);
+    drawLeg(1, 0, false);
+
+    // 后侧手臂先画，肩关节与躯干同向，肘部有独立弯曲。
+    function drawArm(sign, offset, far) {
+      var swing = moving ? Math.sin(phase + offset) * 0.62 : 0.035;
+      ctx.save();
+      if (far) ctx.globalAlpha *= 0.68;
+      ctx.translate(side ? facing * 4.8 : sign * 7.3, -5.5);
+      ctx.rotate(swing * (side ? facing : 1));
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = s.dark; ctx.lineWidth = 6.2;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sign * 1.1, 6.5); ctx.stroke();
+      ctx.strokeStyle = s.suit2; ctx.lineWidth = 5.1;
+      ctx.beginPath(); ctx.moveTo(sign * 1.1, 6.5); ctx.lineTo(sign * 0.4, 12.2); ctx.stroke();
+      ctx.fillStyle = s.skin; ctx.beginPath(); ctx.arc(sign * 0.4, 13.4, 2.7, 0, Math.PI * 2); ctx.fill();
+      if (heroId === 'madara' && sign < 0) {
+        // 左臂写轮眼绷带：交错浅灰缠绕线与红色眼纹护符。
+        ctx.strokeStyle = '#c7b9b2'; ctx.lineWidth = 1.45;
+        for (var bandI=0; bandI<4; bandI++) {
+          ctx.beginPath(); ctx.moveTo(-2.1,4.2+bandI*2); ctx.lineTo(2.0,6.1+bandI*2); ctx.stroke();
+        }
+        ctx.fillStyle = '#8f1827'; ctx.beginPath(); ctx.arc(0.2,10.8,1.8,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#e2c5a0'; ctx.fillRect(-1.5,12.5,1,3); ctx.fillRect(0.2,12.5,1,3);
+      }
+      ctx.restore();
+    }
+    drawArm(-1, Math.PI, true);
+
+    // 身体不再做 180° 半身旋转；方向变化由正/背/侧面造型整体表达。
+    var bodyW = side ? 11.5 : 17.5;
+    ctx.fillStyle = s.dark;
+    ctx.beginPath(); ctx.moveTo(-bodyW/2-1, -8); ctx.lineTo(bodyW/2+1, -8); ctx.lineTo(bodyW/2+2, 8); ctx.lineTo(-bodyW/2-2, 8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = s.suit;
+    ctx.beginPath(); ctx.moveTo(-bodyW/2, -9); ctx.lineTo(bodyW/2, -9); ctx.lineTo(bodyW/2-1, 7); ctx.lineTo(-bodyW/2+1, 7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = s.suit2; ctx.fillRect(-bodyW/2+1, -7, bodyW-2, 3);
+    ctx.fillStyle = s.dark; ctx.fillRect(-bodyW/2, 4, bodyW, 4);
+    // 拉链/胸甲、腰带与角色专属标记。
+    if (!back && !side) {
+      ctx.strokeStyle = s.accent; ctx.lineWidth = 1.35;
+      ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(0, 3); ctx.stroke();
+      ctx.fillStyle = s.metal; ctx.fillRect(-1, -5, 2, 1.5);
+    } else if (back) {
+      ctx.fillStyle = s.dark; ctx.fillRect(-2.5, -5, 5, 7);
+      ctx.strokeStyle = s.accent; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(0, -1.5, 2.1, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (heroId === 'naruto') {
+      ctx.fillStyle = '#f4dfb1'; ctx.fillRect(-bodyW/2+1, -2, 2, 3);
+    } else if (heroId === 'sasuke') {
+      ctx.fillStyle = '#d8dce4'; ctx.fillRect(-bodyW/2+1, -4, 2, 5);
+    } else if (heroId === 'sakura') {
+      ctx.fillStyle = '#f6c3d2'; ctx.fillRect(-2, -6, 4, 2);
+    } else if (heroId === 'hashirama') {
+      ctx.fillStyle = '#463a32'; ctx.fillRect(-bodyW/2-2, -6, 3, 13); ctx.fillRect(bodyW/2-1, -6, 3, 13);
+      ctx.strokeStyle = s.accent; ctx.lineWidth = 1; ctx.strokeRect(-bodyW/2+2, -5, bodyW-4, 8);
+    } else if (heroId === 'madara') {
+      // 深红羽织叠穿黑色战甲，金色滚边沿肩线和下摆走向。
+      ctx.fillStyle = '#17151b';
+      ctx.fillRect(-bodyW/2-3, -8, 5, 16); ctx.fillRect(bodyW/2-2, -8, 5, 16);
+      ctx.fillStyle = '#842d38';
+      ctx.beginPath(); ctx.moveTo(-bodyW/2-3,-9); ctx.lineTo(-bodyW/2+2,-11); ctx.lineTo(-2,7); ctx.lineTo(-bodyW/2-2,9); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(bodyW/2+3,-9); ctx.lineTo(bodyW/2-2,-11); ctx.lineTo(2,7); ctx.lineTo(bodyW/2+2,9); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#e0bd72'; ctx.lineWidth = 1.15;
+      ctx.beginPath(); ctx.moveTo(-bodyW/2-2,-8); ctx.lineTo(-bodyW/2+1,-5); ctx.lineTo(-2,8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bodyW/2+2,-8); ctx.lineTo(bodyW/2-1,-5); ctx.lineTo(2,8); ctx.stroke();
+      ctx.fillStyle = '#11131a'; ctx.fillRect(-bodyW/2+2,-5,bodyW-4,10);
+      // 腰带、刀鞘与带日向纹样的原创小挂饰。
+      ctx.fillStyle = '#27232b'; ctx.fillRect(-bodyW/2-1,3,bodyW+2,3);
+      ctx.fillStyle = '#d4b56d'; ctx.fillRect(3,3,3,2);
+      ctx.save(); ctx.translate(side ? facing*5.5 : 8,5); ctx.rotate(-0.22*facing);
+      ctx.fillStyle = '#211b20'; ctx.fillRect(-1,-1,3,12);
+      ctx.fillStyle = '#d8c18a'; ctx.fillRect(-1,0,3,1.5);
+      ctx.fillStyle = '#b9c3cb'; ctx.beginPath(); ctx.moveTo(-0.5,11); ctx.lineTo(1.5,11); ctx.lineTo(0.5,16); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    drawArm(1, 0, false);
+
+    // 斑的后束长发：侧面沿后颈垂落，背面顺着脊背下垂；不随跑步甩成上扬尖刺。
+    if (heroId === 'madara' && (side || back)) {
+      ctx.save();
+      ctx.fillStyle = '#080910';
+      ctx.strokeStyle = '#25232d';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      if (side) {
+        ctx.moveTo(-facing*1.5, -25);
+        ctx.quadraticCurveTo(-facing*9, -22, -facing*10, -14);
+        ctx.quadraticCurveTo(-facing*12, -5, -facing*8, 8);
+        ctx.quadraticCurveTo(-facing*4, 4, -facing*4, -6);
+        ctx.quadraticCurveTo(-facing*5, -17, -facing*1.5, -25);
+      } else {
+        ctx.moveTo(-3.5, -27);
+        ctx.quadraticCurveTo(-7, -19, -6, -9);
+        ctx.quadraticCurveTo(-5, 1, 0, 9);
+        ctx.quadraticCurveTo(5, 1, 6, -9);
+        ctx.quadraticCurveTo(7, -19, 3.5, -27);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#302d37'; ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      if (side) {
+        ctx.moveTo(-facing*3, -20);
+        ctx.quadraticCurveTo(-facing*8, -9, -facing*6, 3);
+      } else {
+        ctx.moveTo(-1, -21); ctx.quadraticCurveTo(-3, -5, 0, 5);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 颈部与头部始终位于肩部上方；向下时看到脸，向上时看到后脑。
+    ctx.fillStyle = s.skin; ctx.fillRect(-2.6, -13, 5.2, 5);
+    ctx.fillStyle = s.skin;
+    ctx.beginPath(); ctx.ellipse(side ? facing * 0.8 : 0, -19, side ? 6.2 : 7.7, 8.1, 0, 0, Math.PI * 2); ctx.fill();
+    // 耳朵
+    if (!side) { ctx.beginPath(); ctx.arc(-7.2, -18.5, 1.8, 0, Math.PI * 2); ctx.arc(7.2, -18.5, 1.8, 0, Math.PI * 2); ctx.fill(); }
+    // 发型轮廓：斑改为贴头的自然长发，不再使用上冲的火焰尖刺。
+    ctx.fillStyle = s.hair;
+    ctx.beginPath();
+    if (heroId === 'naruto') {
+      ctx.moveTo(-8,-22); ctx.lineTo(-12,-29); ctx.lineTo(-6,-27); ctx.lineTo(-5,-34);
+      ctx.lineTo(0,-29); ctx.lineTo(4,-35); ctx.lineTo(6,-28); ctx.lineTo(12,-31);
+      ctx.lineTo(9,-22); ctx.lineTo(7,-14); ctx.lineTo(-7,-14); ctx.closePath();
+    } else if (heroId === 'sasuke') {
+      ctx.moveTo(-8,-22); ctx.lineTo(-12,-31); ctx.lineTo(-5,-28); ctx.lineTo(-1,-35);
+      ctx.lineTo(2,-28); ctx.lineTo(9,-34); ctx.lineTo(8,-24); ctx.lineTo(7,-14); ctx.lineTo(-7,-14); ctx.closePath();
+    } else if (heroId === 'sakura') {
+      ctx.moveTo(-9,-21); ctx.lineTo(-10,-30); ctx.lineTo(-4,-27); ctx.lineTo(0,-31);
+      ctx.lineTo(8,-28); ctx.lineTo(10,-20); ctx.lineTo(8,-14); ctx.lineTo(-8,-14); ctx.closePath();
+    } else if (heroId === 'madara') {
+      // 圆顺的头顶轮廓，发量沿头型向后收，不向上炸开。
+      ctx.moveTo(-9,-19);
+      ctx.quadraticCurveTo(-12,-25,-9,-30);
+      ctx.quadraticCurveTo(-6,-34,0,-33);
+      ctx.quadraticCurveTo(8,-33,10,-27);
+      ctx.quadraticCurveTo(12,-22,8,-16);
+      ctx.lineTo(6,-14); ctx.quadraticCurveTo(0,-17,-6,-14);
+      ctx.closePath();
+    } else {
+      ctx.moveTo(-9,-21); ctx.lineTo(-13,-30); ctx.lineTo(-7,-28); ctx.lineTo(-4,-35);
+      ctx.lineTo(1,-29); ctx.lineTo(6,-35); ctx.lineTo(12,-30); ctx.lineTo(9,-20);
+      ctx.lineTo(8,-13); ctx.lineTo(-8,-13); ctx.closePath();
+    }
+    ctx.fill();
+
+    if (heroId === 'hashirama') {
+      ctx.fillRect(-10, -18, 3, 13); ctx.fillRect(7, -18, 3, 13);
+    } else if (heroId === 'madara') {
+      // 两侧长发顺着脸颊自然垂下；正面额发短而服帖，不遮挡红瞳。
+      ctx.fillStyle = '#080910';
+      ctx.beginPath();
+      ctx.moveTo(-8,-23); ctx.quadraticCurveTo(-11,-17,-9,-10);
+      ctx.lineTo(-6,-12); ctx.quadraticCurveTo(-7,-19,-4,-23); ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(8,-23); ctx.quadraticCurveTo(11,-17,9,-10);
+      ctx.lineTo(6,-12); ctx.quadraticCurveTo(7,-19,4,-23); ctx.closePath(); ctx.fill();
+      if (!back) {
+        ctx.beginPath();
+        ctx.moveTo(-8,-25);
+        ctx.quadraticCurveTo(-6,-22,-4,-21);
+        ctx.quadraticCurveTo(-2,-22,-1,-25);
+        ctx.quadraticCurveTo(1,-22,3,-21);
+        ctx.quadraticCurveTo(5,-22,8,-25);
+        ctx.lineTo(8,-27); ctx.closePath(); ctx.fill();
+      }
+      // 发丝只保留细微纹理，不做上扬或火焰状分叉。
+      ctx.strokeStyle = '#292833'; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(-6,-29); ctx.quadraticCurveTo(-1,-32,5,-29); ctx.stroke();
+      if (side || back) {
+        ctx.fillStyle = '#742633';
+        ctx.beginPath(); ctx.ellipse(back ? 0 : -facing*1.5, -29, 2.4, 1.25, 0, 0, Math.PI*2); ctx.fill();
+      }
+    }
+    // 护额：正面和侧面可见金属叶标，背面只见绑带。
+    ctx.fillStyle = s.band; ctx.fillRect(side ? -5 : -7, -24, side ? 10 : 14, 3.2);
+    ctx.fillStyle = s.metal;
+    if (!back) { ctx.fillRect(side ? -1 : -3, -23.7, side ? 3 : 6, 2.2); ctx.fillStyle = '#596675'; ctx.fillRect(side ? 0 : -1, -23.2, 1.5, 1.2); }
+    // 眼睛与鸣人脸颊三道胡须；背面不绘制五官。
+    if (!back) {
+      ctx.fillStyle = '#252832';
+      if (side) { ctx.fillRect(facing * 2.5 - 0.7, -19, 1.5, 1.7); }
+      else { ctx.fillRect(-4, -19, 2, 1.8); ctx.fillRect(2, -19, 2, 1.8); }
+      if (heroId === 'naruto') {
+        ctx.strokeStyle = '#a85b4b'; ctx.lineWidth = 1;
+        for (var q = -1; q <= 1; q++) {
+          ctx.beginPath(); ctx.moveTo(q * 3.8 - 1.2, -15); ctx.lineTo(q * 3.8 + 1.2, -13.6); ctx.stroke();
+        }
+      }
+      if (heroId === 'sasuke') {
+        ctx.strokeStyle = '#4a5365'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-5,-21); ctx.lineTo(5,-21); ctx.stroke();
+      }
+      if (heroId === 'madara') {
+        // 凌厉红瞳与勾玉点，右脸（画面左侧）保留对决刀疤。
+        ctx.fillStyle = '#a31325';
+        if (side) { ctx.fillRect(facing*2.5-1,-19,2.2,2); }
+        else { ctx.fillRect(-4,-19,2.2,2); ctx.fillRect(2,-19,2.2,2); }
+        ctx.fillStyle = '#080910';
+        ctx.beginPath(); ctx.arc(side ? facing*2.8 : -3,-18,0.65,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#8f4b48'; ctx.lineWidth = 1.15;
+        ctx.beginPath(); ctx.moveTo(-6,-17); ctx.lineTo(-4,-14); ctx.lineTo(-5,-12); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   // 镜头可见区域左上角（世界坐标）
-  function camPos(g) {
-    var vw = W / CFG.MAP_SCALE;
-    var vh = CFG.VIEW_H / CFG.MAP_SCALE;
-    var sx = 0, sy = 0;
+  // 屏幕震动偏移（世界坐标单位）：奥义演出期走“三下震屏”节奏；
+  // 其它时候沿用原来的单次衰减震屏。
+  function shakeOffset(g) {
+    var amp = 0;
+    if (g.ultBg) {
+      var ua = C.ultShakeAmp ? C.ultShakeAmp(g) : 0;   // 0~1.25，三下节奏带间隙
+      amp = ua * 1.0;
+      var hz = CFG.ULT_FX_SHAKE_HZ || 9;
+      return { x: Math.sin(animTime * hz * 9.1) * 26 * amp, y: Math.cos(animTime * hz * 7.3) * 20 * amp, amp: amp };
+    }
     if (g.screenShake > 0) {
       var k = Math.min(1, g.screenShake / Math.max(0.001, g.screenShakeMax));
       var ss = g.screenShakeStrength === undefined ? 1 : g.screenShakeStrength;
-      sx = Math.sin(animTime * 91) * 15 * k * k * ss;
-      sy = Math.cos(animTime * 73) * 11 * k * k * ss;
+      amp = k * k * ss;
+      return { x: Math.sin(animTime * 91) * 15 * amp, y: Math.cos(animTime * 73) * 11 * amp, amp: amp };
     }
-    return { x: g.player.x - vw / 2 + sx, y: g.player.y - vh / 2 + sy };
+    return { x: 0, y: 0, amp: 0 };
+  }
+
+  function camPos(g) {
+    var vw = W / CFG.MAP_SCALE;
+    var vh = CFG.VIEW_H / CFG.MAP_SCALE;
+    var so = shakeOffset(g);
+    return { x: g.player.x - vw / 2 + so.x / CFG.MAP_SCALE, y: g.player.y - vh / 2 + so.y / CFG.MAP_SCALE };
+  }
+
+  /* ---------------- v3.7.3：奥义全屏背景（佐助·千鸟麒麟 / 小樱·怪力认真一拳） ---------------- */
+
+  // 全屏背景：铺满游戏区域，再把角色、怪物一起按震屏节奏抖动。
+  // 角色和怪物画在背景之上，所以“全屏背景包括角色和怪都震动两三下”三层叠在一起。
+  function drawUltBackdrop(ctx, g) {
+    var u = g.ultBg;
+    if (!u) return;
+    var a = C.ultBgAlpha ? C.ultBgAlpha(g) : 1;
+    if (a <= 0) return;
+    var top = CFG.HUD_H, hh = H - CFG.HUD_H;
+    // 背景也随震屏节奏抖动（比角色/怪物稍轻，避免出画）。用屏幕像素偏移。
+    var so = shakeOffset(g);
+    var sx = so.x, sy = so.y;
+    ctx.save();
+    // 先把原场景压暗，让专属背景更突出
+    ctx.fillStyle = 'rgba(5,9,16,' + (0.16 * a).toFixed(3) + ')';
+    ctx.fillRect(0, top, W, hh);
+    ctx.beginPath(); ctx.rect(0, top, W, hh); ctx.clip();
+    ctx.save();
+    ctx.translate(sx * 0.75, sy * 0.75);
+    if (u.kind === 'sasuke') drawKirinBackdrop(ctx, g, a, top - 30, hh + 60);
+    else if (u.kind === 'sakura') drawSakuraBackdrop(ctx, g, a, top - 30, hh + 60);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  // 佐助·千鸟麒麟背景：蓝白雷云、垂直雷柱、地面落点雷场与麒麟头剪影。
+  function drawKirinBackdrop(ctx, g, a, top, hh) {
+    var t = animTime;
+    // 深蓝夜空渐变
+    var bg = ctx.createLinearGradient(0, top, 0, top + hh);
+    bg.addColorStop(0, 'rgba(12,26,48,' + (0.18 * a).toFixed(3) + ')');
+    bg.addColorStop(0.5, 'rgba(20,48,86,' + (0.14 * a).toFixed(3) + ')');
+    bg.addColorStop(1, 'rgba(10,20,38,' + (0.18 * a).toFixed(3) + ')');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, top, W, hh);
+    // 顶部雷云：几团半透明云块
+    for (var ci = 0; ci < 6; ci++) {
+      var cx0 = (ci / 6) * W + Math.sin(t * 0.4 + ci) * 30;
+      var cy0 = top + 70 + (ci % 3) * 34;
+      var cg = ctx.createRadialGradient(cx0, cy0, 10, cx0, cy0, 220);
+      cg.addColorStop(0, 'rgba(150,205,255,' + (0.20 * a).toFixed(3) + ')');
+      cg.addColorStop(1, 'rgba(80,140,220,0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.arc(cx0, cy0, 220, 0, Math.PI * 2); ctx.fill();
+    }
+    // 垂直雷柱：从顶部贯下，周期性闪动
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (var bi = 0; bi < 4; bi++) {
+      var bx = 90 + bi * 180 + Math.sin(t * 9 + bi * 2) * 24;
+      var flash = 0.35 + 0.65 * Math.abs(Math.sin(t * 13 + bi * 1.7));
+      drawKirinBolt(ctx, bx, top, bx + Math.sin(t * 17 + bi) * 50, top + hh * 0.92, 900 + bi * 53 + Math.floor(t * 30),
+        bi % 2 === 0 ? '#bdefff' : '#e7fbff', 3 + (bi % 2) * 1.5, 0.85 * a * flash);
+    }
+    ctx.restore();
+    // 地面雷场圆
+    var gy = top + hh * 0.68;
+    var rg = ctx.createRadialGradient(W / 2, gy, 20, W / 2, gy, 340);
+    rg.addColorStop(0, 'rgba(160,225,255,' + (0.20 * a).toFixed(3) + ')');
+    rg.addColorStop(0.6, 'rgba(60,130,220,' + (0.12 * a).toFixed(3) + ')');
+    rg.addColorStop(1, 'rgba(40,100,220,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(W / 2, gy, 340, 0, Math.PI * 2); ctx.fill();
+    // 麒麟头剪影（半透明、缓慢下压）
+    if (typeof drawQilinEmblem === 'function') {
+      var hover = (Math.sin(t * 1.6) * 0.5 + 0.5);
+      drawQilinEmblem(ctx, W / 2, top + hh * 0.5 - hover * 26, 0.72, 0.075 * a);
+    }
+    // 角落雷光
+    for (var si = 0; si < 8; si++) {
+      var sa = si / 8 * Math.PI * 2 + t * 0.15;
+      drawKirinBolt(ctx, W / 2 + Math.cos(sa) * 420, gy + Math.sin(sa) * 300,
+        W / 2 + Math.cos(sa) * 300, gy + Math.sin(sa) * 220, 1200 + si * 17 + Math.floor(t * 20), '#bcefff', 2, 0.4 * a);
+    }
+  }
+
+  // 小樱·怪力认真一拳背景：粉红霞光、放射速度线、聚气旋涡。
+  function drawSakuraBackdrop(ctx, g, a, top, hh) {
+    var t = animTime;
+    var bg = ctx.createLinearGradient(0, top, 0, top + hh);
+    bg.addColorStop(0, 'rgba(70,28,54,' + (0.9 * a).toFixed(3) + ')');
+    bg.addColorStop(0.5, 'rgba(120,44,84,' + (0.8 * a).toFixed(3) + ')');
+    bg.addColorStop(1, 'rgba(40,18,30,' + (0.92 * a).toFixed(3) + ')');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, top, W, hh);
+    var cx = W / 2, cy = top + hh * 0.52;
+    // 中心粉白光晕
+    var glow = ctx.createRadialGradient(cx, cy, 20, cx, cy, 420);
+    glow.addColorStop(0, 'rgba(255,235,245,' + (0.32 * a).toFixed(3) + ')');
+    glow.addColorStop(0.5, 'rgba(255,130,185,' + (0.18 * a).toFixed(3) + ')');
+    glow.addColorStop(1, 'rgba(255,70,145,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(cx, cy, 420, 0, Math.PI * 2); ctx.fill();
+    // 放射速度线（向中心收束）
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < 28; i++) {
+      var ang = i / 28 * Math.PI * 2 + t * 0.25;
+      var inner = 130 + Math.sin(t * 9 + i) * 14;
+      var outer = 620;
+      ctx.strokeStyle = 'rgba(255,225,240,' + ((0.10 + 0.16 * ((i % 3) / 2)) * a).toFixed(3) + ')';
+      ctx.lineWidth = 3 + (i % 3) * 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(ang) * inner, cy + Math.sin(ang) * inner);
+      ctx.lineTo(cx + Math.cos(ang) * outer, cy + Math.sin(ang) * outer);
+      ctx.stroke();
+    }
+    ctx.restore();
+    // 聚气旋涡环
+    for (var r = 0; r < 3; r++) {
+      var rr = 180 + r * 70 + Math.sin(t * 5 + r) * 12;
+      ctx.strokeStyle = 'rgba(255,160,205,' + ((0.24 - r * 0.05) * a).toFixed(3) + ')';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([24, 18]); ctx.lineDashOffset = -t * 160 - r * 20;
+      ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
   }
 
   function drawBackground(ctx, top, cam) {
@@ -346,6 +762,7 @@
       drawHeroCard(ctx, i, order[i]);
     }
     center(ctx, '点击角色卡片开始（WASD 移动；普攻自动，奥义手动释放）', W / 2, 1160, 19, '#8fa5a2');
+    center(ctx, '客户端版本 v4.0.4', W / 2, 1210, 15, '#7da3ae');
   }
 
   function drawHeroCard(ctx, i, heroId) {
@@ -358,7 +775,7 @@
     rr(ctx, r.x, r.y, r.w, r.h, 16); ctx.stroke(); ctx.globalAlpha = 1;
 
     // 半身像立绘框（留空：等用户提供图片）
-    var pr = { x: r.x + 16, y: r.y + 14, w: r.w - 32, h: r.h - 96 };
+    var pr = { x: r.x + 16, y: r.y + 14, w: r.w - 32, h: r.h - 118 };
     ctx.fillStyle = 'rgba(12,20,26,0.85)';
     rr(ctx, pr.x, pr.y, pr.w, pr.h, 10); ctx.fill();
     ctx.strokeStyle = 'rgba(160,190,200,0.35)'; ctx.lineWidth = 1.5;
@@ -373,8 +790,11 @@
     }
 
     // 名字（下方）
-    center(ctx, h.name, r.x + r.w / 2, r.y + r.h - 40, 30, '#ffffff', 'rgba(0,0,0,0.6)');
-    center(ctx, h.skillName, r.x + r.w / 2, r.y + r.h - 14, 17, h.color);
+    center(ctx, h.name, r.x + r.w / 2, r.y + r.h - 52, 28, '#ffffff', 'rgba(0,0,0,0.6)');
+    center(ctx, h.skillName, r.x + r.w / 2, r.y + r.h - 28, 16, h.color);
+    // v3.7.3：小技能提示（佐助/鸣人/小樱）
+    var mini = h.miniName || (h.jumpName ? h.jumpName : '');
+    if (mini) center(ctx, '小技能：' + mini, r.x + r.w / 2, r.y + r.h - 8, 14, '#ffd9a0', 'rgba(0,0,0,0.55)');
   }
 
   function hitHero(p) {
@@ -416,6 +836,8 @@
     rr(ctx, hx, hy, Math.max(6, hw * hpf), hh, 8); ctx.fill();
     text(ctx, 'HP ' + info.hp, hx + hw + 12, hy + 16, 18, '#ffffff');
     text(ctx, info.heroName, 692, hy + 16, 18, C.HEROES[g.hero].color, 'right');
+    text(ctx, 'v4.0.4', 692, 165, 12, '#829a9a', 'right');
+    if(g.hero==='madara')center(ctx,g.madaraSusanooT>0?'完全体须佐：双刀横斩 / 双刀地裂斩':'短按奥义：天碍震星 · 长按奥义：完全体须佐',W/2,166,13,'#79caff');
 
     // 等级 + 经验条（第三行左）
     text(ctx, 'Lv.' + g.level, 28, 112, 18, '#9fe8ff');
@@ -486,10 +908,264 @@
 
   /* ---------------- 战斗画面 ---------------- */
 
+  // 四向须佐独立轮廓：不对整张模型做旋转或镜像。
+  function madaraDirection(g){var m=g.input&&Math.abs(g.input.x)+Math.abs(g.input.y)>.05,x=m?g.input.x:(g.madaraFacingX!==undefined?g.madaraFacingX:(g.facingX||0)),y=m?g.input.y:(g.madaraFacingY!==undefined?g.madaraFacingY:(g.facingY===undefined?1:g.facingY));return Math.abs(x)>Math.abs(y)?(x<0?'left':'right'):(y<0?'up':'down');}
+  function drawMadaraOtherView(ctx,g,d){
+    var p=g.player,walk=g.input&&Math.abs(g.input.x)+Math.abs(g.input.y)>.05,t=animTime*(walk?8.2:1.8),bob=walk?Math.abs(Math.sin(t*.5))*4:0,s=d==='left'?-1:1;
+    // 调用方 drawMadaraSusanoo 已平移到玩家世界位置，此处只加局部步态位移。
+    ctx.save();ctx.translate(0,bob);
+    var aura=ctx.createRadialGradient(0,-40,8,0,-40,150);aura.addColorStop(0,'rgba(50,150,255,.18)');aura.addColorStop(1,'rgba(20,60,170,0)');ctx.fillStyle=aura;ctx.beginPath();ctx.ellipse(0,-40,140,175,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#071a3b';ctx.strokeStyle='#58baff';ctx.lineWidth=4;
+    if(d==='up'){
+      ctx.beginPath();ctx.moveTo(-30,-130);ctx.lineTo(-90,-185);ctx.lineTo(-158,-195);ctx.lineTo(-120,-130);ctx.lineTo(-165,-100);ctx.lineTo(-92,-65);ctx.lineTo(-55,48);ctx.lineTo(0,78);ctx.lineTo(55,48);ctx.lineTo(92,-65);ctx.lineTo(165,-100);ctx.lineTo(120,-130);ctx.lineTo(158,-195);ctx.lineTo(90,-185);ctx.lineTo(30,-130);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle='#174779';ctx.beginPath();ctx.moveTo(-50,-115);ctx.lineTo(0,-145);ctx.lineTo(50,-115);ctx.lineTo(65,-25);ctx.lineTo(0,48);ctx.lineTo(-65,-25);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.strokeStyle='#8bdcff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-125);ctx.lineTo(0,62);ctx.moveTo(-42,-65);ctx.lineTo(-20,-20);ctx.lineTo(-38,20);ctx.moveTo(42,-65);ctx.lineTo(20,-20);ctx.lineTo(38,20);ctx.stroke();
+      ctx.fillStyle='#06152f';ctx.beginPath();ctx.moveTo(-42,-142);ctx.lineTo(-72,-195);ctx.lineTo(-20,-175);ctx.lineTo(0,-215);ctx.lineTo(20,-175);ctx.lineTo(72,-195);ctx.lineTo(42,-142);ctx.lineTo(0,-92);ctx.closePath();ctx.fill();ctx.stroke();
+    }else{
+      ctx.beginPath();ctx.moveTo(-22,-135);ctx.lineTo(s*35,-150);ctx.lineTo(s*68,-105);ctx.lineTo(s*78,-48);ctx.lineTo(s*48,42);ctx.lineTo(s*18,78);ctx.lineTo(-s*42,55);ctx.lineTo(-s*62,-12);ctx.lineTo(-s*45,-85);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle='#174779';ctx.beginPath();ctx.moveTo(-12,-96);ctx.lineTo(s*42,-112);ctx.lineTo(s*58,-58);ctx.lineTo(s*30,18);ctx.lineTo(-s*30,-12);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle='#0a2853';ctx.beginPath();ctx.moveTo(s*24,-118);ctx.lineTo(s*85,-108);ctx.lineTo(s*116,-58);ctx.lineTo(s*72,-25);ctx.lineTo(s*25,-55);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle='#061936';ctx.beginPath();ctx.moveTo(-s*25,-142);ctx.lineTo(s*8,-188);ctx.lineTo(s*48,-164);ctx.lineTo(s*40,-120);ctx.lineTo(0,-100);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle='#ff4be3';ctx.shadowColor='#ff3de0';ctx.shadowBlur=14;ctx.beginPath();ctx.ellipse(s*27,-135,5,3,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+    }
+    // 转向时保留须佐的厚重肩甲、肩部关节和发光装甲分层。
+    ctx.fillStyle='#0b2b59';ctx.strokeStyle='#70caff';ctx.lineWidth=4;
+    if(d==='up'){for(var sh=-1;sh<=1;sh+=2){ctx.beginPath();ctx.moveTo(sh*42,-105);ctx.lineTo(sh*82,-126);ctx.lineTo(sh*116,-91);ctx.lineTo(sh*92,-55);ctx.lineTo(sh*48,-65);ctx.closePath();ctx.fill();ctx.stroke();ctx.strokeStyle='#b1eaff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(sh*58,-99);ctx.lineTo(sh*91,-111);ctx.stroke();ctx.strokeStyle='#70caff';ctx.lineWidth=4;}}
+    else{ctx.beginPath();ctx.moveTo(s*24,-108);ctx.lineTo(s*76,-126);ctx.lineTo(s*111,-91);ctx.lineTo(s*84,-54);ctx.lineTo(s*38,-67);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#174779';ctx.beginPath();ctx.moveTo(-s*19,-99);ctx.lineTo(-s*48,-112);ctx.lineTo(-s*65,-79);ctx.lineTo(-s*38,-54);ctx.closePath();ctx.fill();ctx.stroke();ctx.strokeStyle='#b1eaff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(s*43,-104);ctx.lineTo(s*88,-111);ctx.stroke();}
+    ctx.fillStyle='#061a39';ctx.strokeStyle='#58baff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-42,46);ctx.lineTo(0,66);ctx.lineTo(42,46);ctx.lineTo(34,92);ctx.lineTo(0,108);ctx.lineTo(-34,92);ctx.closePath();ctx.fill();ctx.stroke();
+    for(var i=0;i<2;i++){var x=d==='up'?(i?29:-29):(i?s*27:-s*28),y=(i?1:-1)*Math.sin(t)* (walk?12:1);ctx.save();ctx.translate(x,88+y);ctx.fillStyle=i?'#081d40':'#123d70';ctx.strokeStyle='#65c5ff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-17,-8);ctx.lineTo(17,-8);ctx.lineTo(20,45);ctx.lineTo(13,78);ctx.lineTo(-14,78);ctx.lineTo(-21,42);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#061630';ctx.beginPath();ctx.moveTo(-17,72);ctx.lineTo(13,72);ctx.lineTo(27,91);ctx.lineTo(25,104);ctx.lineTo(-23,101);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}
+    ctx.restore();
+  }
+  function drawMadaraFourWayArms(ctx,g,d){
+    var p=g.player,walk=g.input&&Math.abs(g.input.x)+Math.abs(g.input.y)>.05,st=walk?Math.sin(animTime*8.2)*.1:0,pr=g.madaraAttackAnim>0?1-g.madaraAttackAnim/.72:0,e=pr*pr*(3-2*pr);
+    // 左手向右横斩，右手向左横斩；两侧分别绘制，不再镜像同一手臂。
+    var A=d==='left'?[[-30,-85,-76,-40,-112,0,-.55], [25,-78,48,-25,72,8,.55]]:d==='right'?[[30,-85,76,-40,112,0,.55],[-25,-78,-48,-25,-72,8,-.55]]:[[-62,-85,-103,-42,-112,4,-1.08+.88*e],[62,-85,103,-42,112,4,1.08-.88*e]];
+    if(d!=='left'&&d!=='right'&&g.madaraAttackAnim<=0){A[0][6]=-.18+st;A[1][6]=.18-st;}
+    ctx.save();
+    // 调用方已将画布平移到玩家位置；这里使用局部坐标，避免双重平移把手臂和双刀画出屏幕。
+    for(var i=0;i<2;i++){var a=A[i],ang=a[6];ctx.save();ctx.lineCap='round';ctx.strokeStyle='#04142f';ctx.lineWidth=42;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(a[2],a[3]);ctx.lineTo(a[4],a[5]);ctx.stroke();ctx.strokeStyle='#2778bd';ctx.lineWidth=28;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(a[2],a[3]);ctx.lineTo(a[4],a[5]);ctx.stroke();ctx.fillStyle='#0b2d5d';ctx.strokeStyle='#b6edff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(a[4],a[5],20,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.translate(a[4],a[5]);ctx.rotate(ang);ctx.fillStyle='#16253d';ctx.fillRect(-7,-8,14,32);ctx.strokeStyle='#e8f7ff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-15,22);ctx.lineTo(15,22);ctx.stroke();var gr=ctx.createLinearGradient(-15,25,15,215);gr.addColorStop(0,'#effbff');gr.addColorStop(.3,'#8edcff');gr.addColorStop(1,'#092e68');ctx.fillStyle=gr;ctx.strokeStyle='#d5f5ff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-10,25);ctx.lineTo(10,25);ctx.lineTo(21,180);ctx.lineTo(0,218);ctx.lineTo(-21,180);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}
+    ctx.restore();
+  }
+
+  // v3.9.3：斑的完全体须佐能乎，按用户参考图重做为实体铠甲武神。
+  // 采用深蓝实体装甲、尖角头盔、紫红眼、发光裂纹与厚重肩甲，不再使用空心线框。
+  function drawMadaraSusanoo(ctx,g){
+    var p=g.player, walking=g.input&&Math.abs(g.input.x)+Math.abs(g.input.y)>0.05, pulse=0.5+0.5*Math.sin(animTime*7.5), flick=0.7+0.3*Math.sin(animTime*17);
+    ctx.save();
+    ctx.translate(p.x,p.y-14);
+    var faceMoving=!!(g.input&&Math.abs(g.input.x)+Math.abs(g.input.y)>0.05);
+    var faceX=faceMoving?g.input.x:(g.madaraFacingX!==undefined?g.madaraFacingX:(g.facingX||0));
+    var faceY=faceMoving?g.input.y:(g.madaraFacingY!==undefined?g.madaraFacingY:(g.facingY||1));
+    var faceLen=Math.sqrt(faceX*faceX+faceY*faceY)||1;faceX/=faceLen;faceY/=faceLen;
+    // 采用上、下、左、右四向模型朝向，停下后继续保持最后的朝向。
+    if(Math.abs(faceX)>Math.abs(faceY)){faceY=0;faceX=faceX<0?-1:1;}else{faceX=0;faceY=faceY<0?-1:1;}
+    var madaraDir=madaraDirection(g);if(madaraDir!=='down'){drawMadaraOtherView(ctx,g,madaraDir);ctx.restore();return;}
+    ctx.globalCompositeOperation='source-over';
+    // 背后的电弧与能量晕
+    var aura=ctx.createRadialGradient(0,-52,18,0,-52,178);
+    aura.addColorStop(0,'rgba(50,145,255,0.06)');
+    aura.addColorStop(0.55,'rgba(35,115,235,0.24)');
+    aura.addColorStop(1,'rgba(15,55,150,0)');
+    ctx.fillStyle=aura;ctx.beginPath();ctx.ellipse(0,-52,178,190,0,0,Math.PI*2);ctx.fill();
+    ctx.globalCompositeOperation='lighter';
+    for(var arc=0;arc<7;arc++){
+      var ax=Math.sin(animTime*2.1+arc*2.4)*132, ay=-125+arc*39;
+      ctx.strokeStyle='rgba(80,185,255,'+(0.24+0.34*flick)+')';ctx.lineWidth=2.2;
+      ctx.beginPath();ctx.moveTo(ax,ay-34);ctx.lineTo(ax+Math.sin(arc*8+animTime*5)*18,ay-10);ctx.lineTo(ax-10,ay+8);ctx.lineTo(ax+8,ay+25);ctx.stroke();
+    }
+    ctx.globalCompositeOperation='source-over';
+    // 蓝色须佐羽翼：替代原先厚重的龟壳状背甲，羽片分层并随步态扇动。
+    var wingFlap=Math.sin(animTime*8.2+(walking?0:0.35))*0.16;
+    for(var wingSide=-1;wingSide<=1;wingSide+=2){
+      ctx.save();ctx.scale(wingSide,1);ctx.rotate(-wingFlap);
+      ctx.fillStyle='#071b43';ctx.strokeStyle='#55baff';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(28,-116);ctx.quadraticCurveTo(92,-188,178,-204);ctx.quadraticCurveTo(158,-148,132,-112);ctx.quadraticCurveTo(185,-145,220,-142);ctx.quadraticCurveTo(190,-85,139,-63);ctx.quadraticCurveTo(180,-75,194,-39);ctx.quadraticCurveTo(126,-28,76,-57);ctx.lineTo(30,-70);ctx.closePath();ctx.fill();ctx.stroke();
+      for(var feather=0;feather<5;feather++){var fy=-183+feather*25,fx=155-feather*12;ctx.fillStyle=feather%2?'#1760a5':'#247fc4';ctx.strokeStyle='#8cdbff';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(34,-93+feather*8);ctx.quadraticCurveTo(fx-18,fy-12,fx+35,fy+4);ctx.quadraticCurveTo(fx-5,fy+18,34,-70+feather*7);ctx.closePath();ctx.fill();ctx.stroke();}
+      ctx.globalCompositeOperation='lighter';ctx.strokeStyle='rgba(135,220,255,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(42,-91);ctx.quadraticCurveTo(112,-146,188,-169);ctx.stroke();ctx.restore();
+    }
+    // 胸甲主体与分层腹甲
+    ctx.fillStyle='#0b2550';ctx.strokeStyle='#4caeff';ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(-73,-93);ctx.lineTo(-48,-125);ctx.lineTo(0,-139);ctx.lineTo(48,-125);ctx.lineTo(73,-93);ctx.lineTo(61,-4);ctx.lineTo(40,55);ctx.lineTo(0,77);ctx.lineTo(-40,55);ctx.lineTo(-61,-4);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#17447a';ctx.beginPath();ctx.moveTo(-52,-83);ctx.lineTo(0,-111);ctx.lineTo(52,-83);ctx.lineTo(41,-25);ctx.lineTo(0,-10);ctx.lineTo(-41,-25);ctx.closePath();ctx.fill();
+    for(var plate=0;plate<3;plate++){
+      var py=4+plate*19, pw=48-plate*7;
+      ctx.fillStyle=plate%2?'#123663':'#1a4c83';ctx.strokeStyle='#4a9fe7';ctx.lineWidth=2.4;
+      ctx.beginPath();ctx.moveTo(-pw,py);ctx.lineTo(0,py+10);ctx.lineTo(pw,py);ctx.lineTo(pw-7,py+18);ctx.lineTo(0,py+26);ctx.lineTo(-pw+7,py+18);ctx.closePath();ctx.fill();ctx.stroke();
+    }
+    // 头盔与两侧高耸角冠
+    ctx.fillStyle='#061936';ctx.strokeStyle='#66c4ff';ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(-58,-137);ctx.lineTo(-76,-184);ctx.lineTo(-48,-173);ctx.lineTo(-31,-214);ctx.lineTo(-10,-179);ctx.lineTo(0,-194);ctx.lineTo(10,-179);ctx.lineTo(31,-214);ctx.lineTo(48,-173);ctx.lineTo(76,-184);ctx.lineTo(58,-137);ctx.lineTo(44,-113);ctx.lineTo(0,-99);ctx.lineTo(-44,-113);ctx.closePath();ctx.fill();ctx.stroke();
+    // 面甲：额心宝石、眉骨、鼻梁与下颌形成实体武神面孔
+    ctx.fillStyle='#123d72';ctx.strokeStyle='#8ad8ff';ctx.lineWidth=2.8;
+    ctx.beginPath();ctx.moveTo(-43,-143);ctx.lineTo(-27,-163);ctx.lineTo(0,-170);ctx.lineTo(27,-163);ctx.lineTo(43,-143);ctx.lineTo(34,-111);ctx.lineTo(20,-91);ctx.lineTo(0,-82);ctx.lineTo(-20,-91);ctx.lineTo(-34,-111);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#8fe5ff';ctx.beginPath();ctx.moveTo(-11,-156);ctx.lineTo(0,-166);ctx.lineTo(11,-156);ctx.lineTo(0,-143);ctx.closePath();ctx.fill();
+    // 凶狠眉骨
+    ctx.fillStyle='#06152f';ctx.beginPath();ctx.moveTo(-38,-139);ctx.lineTo(-9,-130);ctx.lineTo(-3,-119);ctx.lineTo(-32,-124);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(38,-139);ctx.lineTo(9,-130);ctx.lineTo(3,-119);ctx.lineTo(32,-124);ctx.closePath();ctx.fill();
+    // 紫红发光眼睛
+    ctx.save();ctx.globalCompositeOperation='lighter';
+    ctx.shadowColor='#ff3de0';ctx.shadowBlur=18+12*pulse;ctx.fillStyle='#ff4be3';
+    ctx.beginPath();ctx.moveTo(-31,-132);ctx.lineTo(-8,-125);ctx.lineTo(-17,-116);ctx.lineTo(-34,-121);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(31,-132);ctx.lineTo(8,-125);ctx.lineTo(17,-116);ctx.lineTo(34,-121);ctx.closePath();ctx.fill();
+    ctx.restore();
+    // 鼻梁、獠牙式口部与下颌刻线
+    ctx.strokeStyle='#8bdcff';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(0,-122);ctx.lineTo(-7,-105);ctx.lineTo(0,-99);ctx.lineTo(7,-105);ctx.stroke();
+    ctx.fillStyle='#06162f';ctx.beginPath();ctx.moveTo(-20,-105);ctx.lineTo(0,-96);ctx.lineTo(20,-105);ctx.lineTo(13,-91);ctx.lineTo(0,-86);ctx.lineTo(-13,-91);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(130,220,255,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-24,-111);ctx.lineTo(-18,-98);ctx.lineTo(-8,-91);ctx.moveTo(24,-111);ctx.lineTo(18,-98);ctx.lineTo(8,-91);ctx.stroke();
+    // 蓝白能量裂纹沿额甲、胸甲向外扩散
+    ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle='rgba(125,220,255,'+(0.65+0.3*pulse)+')';ctx.lineWidth=2.4;
+    var cracks=[[-5,-142,-18,-107],[-18,-107,-32,-83],[7,-139,22,-106],[22,-106,38,-82],[-48,-72,-30,-44],[-30,-44,-38,-13],[48,-72,30,-44],[30,-44,38,-13],[-24,10,-8,35],[24,10,8,35]];
+    for(var ci=0;ci<cracks.length;ci++){ctx.beginPath();ctx.moveTo(cracks[ci][0],cracks[ci][1]);ctx.lineTo(cracks[ci][2],cracks[ci][3]);ctx.stroke();}
+    ctx.restore();
+    // 斑本体在巨型须佐胸前，强化“须佐包覆斑”的层次
+    ctx.fillStyle='#090d18';ctx.beginPath();ctx.ellipse(0,28,17,29,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#8d2d3b';ctx.beginPath();ctx.moveTo(-20,5);ctx.lineTo(-27,17);ctx.lineTo(-21,51);ctx.lineTo(0,61);ctx.lineTo(21,51);ctx.lineTo(27,17);ctx.lineTo(20,5);ctx.closePath();ctx.fill();ctx.strokeStyle='#d49b69';ctx.lineWidth=1.8;ctx.stroke();
+    ctx.fillStyle='#080a12';ctx.beginPath();ctx.ellipse(0,-2,10,13,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#080a12';ctx.beginPath();ctx.moveTo(-11,-8);ctx.quadraticCurveTo(-18,-28,-7,-36);ctx.quadraticCurveTo(0,-42,9,-32);ctx.quadraticCurveTo(17,-20,10,-8);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#a92f48';ctx.fillRect(-8,13,16,5);
+    // v3.9.5：实体下半身包含髋甲、膝甲、胫甲和分趾战靴，双腿交替迈步。
+    var walking=g.input&&Math.abs(g.input.x)+Math.abs(g.input.y)>0.05;
+    var gait=animTime*(walking?8.2:1.8),stride=walking?Math.sin(gait)*27:Math.sin(gait)*1.8;
+    var bodyBob=walking?Math.abs(Math.sin(gait*0.5))*5.5:Math.sin(gait)*1.2;
+    ctx.translate(0,bodyBob);
+    ctx.fillStyle='#061a39';ctx.strokeStyle='#55baff';ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(-58,48);ctx.lineTo(-35,65);ctx.lineTo(0,72);ctx.lineTo(35,65);ctx.lineTo(58,48);ctx.lineTo(49,92);ctx.lineTo(0,108);ctx.lineTo(-49,92);ctx.closePath();ctx.fill();ctx.stroke();
+    for(var leg=-1;leg<=1;leg+=2){
+      ctx.save();ctx.translate(leg*43,83);ctx.rotate(leg*stride*0.014);
+      ctx.fillStyle='#0a2853';ctx.strokeStyle='#63c5ff';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(-23,-17);ctx.lineTo(22,-17);ctx.lineTo(26,35);ctx.lineTo(18,66);ctx.lineTo(-18,66);ctx.lineTo(-27,35);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle='#1b4d84';ctx.beginPath();ctx.moveTo(-18,-5);ctx.lineTo(18,-5);ctx.lineTo(14,25);ctx.lineTo(-14,25);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#123e74';ctx.strokeStyle='#8bdcff';ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(-22,43);ctx.lineTo(-10,33);ctx.lineTo(10,33);ctx.lineTo(23,43);ctx.lineTo(17,61);ctx.lineTo(0,69);ctx.lineTo(-17,61);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle='#071c3e';ctx.strokeStyle='#4ca9ee';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(-18,63);ctx.lineTo(18,63);ctx.lineTo(22,120);ctx.lineTo(14,151);ctx.lineTo(-15,151);ctx.lineTo(-23,120);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle='#1a4b83';ctx.beginPath();ctx.moveTo(-13,75);ctx.lineTo(13,75);ctx.lineTo(11,111);ctx.lineTo(-11,111);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(151,224,255,.95)';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-9,79);ctx.lineTo(8,100);ctx.lineTo(-4,132);ctx.stroke();
+      ctx.fillStyle='#061630';ctx.strokeStyle='#69c8ff';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(-19,143);ctx.lineTo(15,143);ctx.lineTo(31,162);ctx.lineTo(36,181);ctx.lineTo(22,190);ctx.lineTo(-29,185);ctx.lineTo(-34,169);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle='#1a4d85';ctx.beginPath();ctx.moveTo(-22,164);ctx.lineTo(24,164);ctx.lineTo(30,177);ctx.lineTo(-26,176);ctx.closePath();ctx.fill();
+      ctx.restore();
+    }
+    // 底部能量收束
+    ctx.globalCompositeOperation='lighter';ctx.strokeStyle='rgba(100,195,255,'+(0.45+0.35*pulse)+')';ctx.lineWidth=3;
+    ctx.beginPath();ctx.ellipse(0,65,65+8*pulse,18,0,0,Math.PI*2);ctx.stroke();
+    ctx.restore();
+  }
+
+
+  // v3.9.5：双臂和双长刀作为前景独立绘制，确保两把刀不会被斑本体遮住。
+  function drawMadaraSusanooForeground(ctx,g){
+    var p=g.player,walking=g.input&&Math.abs(g.input.x)+Math.abs(g.input.y)>0.05;
+    var gait=animTime*(walking?8.2:1.8),stride=walking?Math.sin(gait)*0.17:Math.sin(gait)*0.025;
+    var attackProgress=g.madaraAttackAnim>0?1-g.madaraAttackAnim/0.72:0;
+    var attackEase=attackProgress*attackProgress*(3-2*attackProgress);
+    var attackPhase=g.madaraAttackAnim>0?(-1.38+2.76*attackEase):0;
+    ctx.save();ctx.translate(p.x,p.y-8);
+    var faceMoving=!!(g.input&&Math.abs(g.input.x)+Math.abs(g.input.y)>0.05);
+    var faceX=faceMoving?g.input.x:(g.madaraFacingX!==undefined?g.madaraFacingX:(g.facingX||0));
+    var faceY=faceMoving?g.input.y:(g.madaraFacingY!==undefined?g.madaraFacingY:(g.facingY||1));
+    var faceLen=Math.sqrt(faceX*faceX+faceY*faceY)||1;faceX/=faceLen;faceY/=faceLen;
+    // 采用上、下、左、右四向模型朝向，停下后继续保持最后的朝向。
+    if(Math.abs(faceX)>Math.abs(faceY)){faceY=0;faceX=faceX<0?-1:1;}else{faceX=0;faceY=faceY<0?-1:1;}
+    var madaraDir=madaraDirection(g);
+    drawMadaraFourWayArms(ctx,g,madaraDir);
+    ctx.restore();return;
+    for(var side=-1;side<=1;side+=2){
+      ctx.save();ctx.scale(side,1);ctx.translate(78,-78);ctx.rotate(0.10+stride+side*attackPhase);ctx.lineCap='round';ctx.lineJoin='round';
+      ctx.strokeStyle='#061936';ctx.lineWidth=39;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(35,47);ctx.lineTo(54,91);ctx.stroke();
+      ctx.strokeStyle='#2778bd';ctx.lineWidth=27;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(35,47);ctx.lineTo(54,91);ctx.stroke();
+      ctx.strokeStyle='#8bdcff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(5,4);ctx.lineTo(38,51);ctx.lineTo(58,91);ctx.stroke();
+      ctx.fillStyle='#0c2e60';ctx.strokeStyle='#70caff';ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(18,34);ctx.lineTo(52,42);ctx.lineTo(76,79);ctx.lineTo(67,109);ctx.lineTo(38,113);ctx.lineTo(20,82);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle='#10294a';ctx.strokeStyle='#b8e9ff';ctx.lineWidth=3;ctx.fillRect(43,80,29,36);ctx.strokeRect(43,80,29,36);
+      ctx.save();ctx.translate(58,107);ctx.rotate(-0.06+stride*0.65+side*attackPhase*0.72);
+      ctx.fillStyle='#16253d';ctx.fillRect(-8,-8,16,35);ctx.strokeStyle='#d6efff';ctx.lineWidth=2;ctx.strokeRect(-8,-8,16,35);
+      ctx.strokeStyle='#e8f7ff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-15,20);ctx.lineTo(15,20);ctx.stroke();
+      var bladeGrad=ctx.createLinearGradient(-16,25,16,244);
+      bladeGrad.addColorStop(0,'#effbff');bladeGrad.addColorStop(.22,'#8edcff');bladeGrad.addColorStop(.58,'#2d8bd1');bladeGrad.addColorStop(1,'#092e68');
+      ctx.fillStyle=bladeGrad;ctx.strokeStyle='#d5f5ff';ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(-11,24);ctx.lineTo(11,24);ctx.lineTo(24,205);ctx.lineTo(0,244);ctx.lineTo(-24,205);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.strokeStyle='rgba(255,255,255,.88)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,29);ctx.lineTo(0,220);ctx.stroke();
+      ctx.globalCompositeOperation='lighter';ctx.strokeStyle='rgba(92,195,255,.8)';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(0,35);ctx.lineTo(0,215);ctx.stroke();
+      ctx.restore();ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // 须佐手臂：肩甲、上臂骨段、肘关节、前臂骨段和腕甲分节绘制。
+  function drawMadaraRigidArm(ctx, side, shoulderX, shoulderY, elbowX, elbowY, wristX, wristY, scale) {
+    ctx.save();ctx.scale(side,1);ctx.scale(scale||1,scale||1);ctx.lineCap='butt';ctx.lineJoin='miter';
+    function bone(x1,y1,x2,y2,w){
+      ctx.strokeStyle='#04142f';ctx.lineWidth=w+16;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+      ctx.strokeStyle='#174f87';ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+      ctx.strokeStyle='#9cddff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x1-w*.2,y1-3);ctx.lineTo(x2-w*.2,y2-3);ctx.stroke();
+      ctx.strokeStyle='#d4f4ff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x1+w*.18,y1+3);ctx.lineTo(x2+w*.18,y2+3);ctx.stroke();
+    }
+    bone(shoulderX,shoulderY,elbowX,elbowY,34);
+    ctx.fillStyle='#0a2853';ctx.strokeStyle='#a5e5ff';ctx.lineWidth=5;ctx.beginPath();ctx.arc(elbowX,elbowY,25,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#2a79b5';ctx.beginPath();ctx.arc(elbowX,elbowY,12,0,Math.PI*2);ctx.fill();
+    bone(elbowX,elbowY,wristX,wristY,31);
+    ctx.fillStyle='#0b2d5d';ctx.strokeStyle='#b6edff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(wristX-24,wristY-23);ctx.lineTo(wristX+22,wristY-28);ctx.lineTo(wristX+34,wristY+5);ctx.lineTo(wristX+18,wristY+34);ctx.lineTo(wristX-27,wristY+25);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.strokeStyle='#d8f7ff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(wristX-14,wristY-10);ctx.lineTo(wristX+15,wristY-13);ctx.stroke();ctx.restore();
+  }
+
+  // 半身须佐：腰部以下截断，双臂使用分节骨架与硬质护甲。
+  function drawMadaraHalfSlamEffect(ctx,ef,prog){
+    var phase=Math.max(0,Math.min(1,prog/0.88)),lift=phase<0.48?phase/0.48:1,slam=phase<0.48?0:(phase-0.48)/0.52;
+    var armY=-285+slam*235,armSpread=105-lift*28+slam*18;
+    ctx.save();ctx.translate(ef.x,ef.y);ctx.globalCompositeOperation='lighter';
+    var aura=ctx.createRadialGradient(0,-120,12,0,-120,260);aura.addColorStop(0,'rgba(55,160,255,.34)');aura.addColorStop(1,'rgba(35,105,220,0)');
+    ctx.fillStyle=aura;ctx.beginPath();ctx.ellipse(0,-120,220,260,0,0,Math.PI*2);ctx.fill();ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle='#071b3f';ctx.strokeStyle='#65c5ff';ctx.lineWidth=9;ctx.lineJoin='round';
+    ctx.beginPath();ctx.moveTo(-145,-82);ctx.lineTo(-178,-190);ctx.lineTo(-126,-275);ctx.lineTo(-55,-315);ctx.lineTo(0,-294);ctx.lineTo(55,-315);ctx.lineTo(126,-275);ctx.lineTo(178,-190);ctx.lineTo(145,-82);ctx.lineTo(92,-20);ctx.lineTo(0,18);ctx.lineTo(-92,-20);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#0d2d5b';ctx.strokeStyle='#8bdcff';ctx.lineWidth=5;
+    ctx.beginPath();ctx.moveTo(-65,-245);ctx.lineTo(-91,-300);ctx.lineTo(-43,-284);ctx.lineTo(-18,-337);ctx.lineTo(0,-300);ctx.lineTo(18,-337);ctx.lineTo(43,-284);ctx.lineTo(91,-300);ctx.lineTo(65,-245);ctx.lineTo(0,-215);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#bff0ff';ctx.shadowColor='#66caff';ctx.shadowBlur=18;ctx.fillRect(-43,-245,25,10);ctx.fillRect(18,-245,25,10);ctx.shadowBlur=0;
+    for(var arm=-1;arm<=1;arm+=2){
+      var shoulderX=arm*128,elbowX=arm*(150-lift*18),wristX=arm*(130-lift*12);
+      var elbowY=-205-lift*105+slam*145,wristY=-365+slam*275;
+      drawMadaraRigidArm(ctx,arm,Math.abs(shoulderX),-215,Math.abs(elbowX),elbowY,Math.abs(wristX),wristY,1);
+    }
+    if(slam>0.05){ctx.globalCompositeOperation='lighter';ctx.strokeStyle='rgba(139,220,255,'+(0.92-slam*.35)+')';ctx.lineWidth=11;
+      for(var crack=0;crack<12;crack++){var a=crack*Math.PI/6;ctx.beginPath();ctx.moveTo(0,22);ctx.lineTo(Math.cos(a)*105*(.35+slam),22+Math.sin(a)*72*(.35+slam));ctx.stroke();}
+      ctx.strokeStyle='rgba(230,250,255,'+(0.78-slam*.3)+')';ctx.lineWidth=6;ctx.beginPath();ctx.ellipse(0,22,145+slam*120,34+slam*38,0,0,Math.PI*2);ctx.stroke();}
+    ctx.restore();
+  }
+
+  // 天碍震星：超大蓝白陨石从视野上方穿过火焰尾迹坠落。
+  function drawMadaraMeteorEffect(ctx,ef,prog){
+    var mx=ef.x+Math.sin(prog*4)*26,my=ef.y-960*(ef.t/ef.ttl),rot=prog*2.8;
+    ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
+    var trail=ctx.createLinearGradient(mx,my-440,mx,my+45);trail.addColorStop(0,'rgba(35,100,255,0)');trail.addColorStop(.45,'rgba(65,160,255,.34)');trail.addColorStop(1,'rgba(220,248,255,.98)');
+    ctx.strokeStyle=trail;ctx.lineWidth=155;ctx.beginPath();ctx.moveTo(mx,my-410);ctx.quadraticCurveTo(mx-90,my-190,mx,my+45);ctx.stroke();
+    for(var fire=0;fire<7;fire++){var fx=mx+Math.sin(animTime*12+fire*2.2)*32,fy=my-250+fire*38;ctx.strokeStyle='rgba(95,185,255,'+(0.78-fire*.07)+')';ctx.lineWidth=12-fire*.8;ctx.beginPath();ctx.moveTo(fx,fy-42);ctx.lineTo(fx+Math.sin(fire+animTime*8)*18,fy+24);ctx.stroke();}
+    ctx.restore();
+    ctx.save();ctx.translate(mx,my);ctx.scale(1.55,1.55);ctx.rotate(rot);ctx.globalCompositeOperation='source-over';
+    var rock=ctx.createRadialGradient(-48,-60,8,0,0,174);rock.addColorStop(0,'#d8e5ee');rock.addColorStop(.22,'#8498ad');rock.addColorStop(.68,'#3a526d');rock.addColorStop(1,'#101d36');
+    ctx.fillStyle=rock;ctx.strokeStyle='#c9edff';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(-120,-35);ctx.lineTo(-94,-137);ctx.lineTo(-15,-174);ctx.lineTo(86,-139);ctx.lineTo(155,-56);ctx.lineTo(126,66);ctx.lineTo(49,143);ctx.lineTo(-70,129);ctx.lineTo(-151,54);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(9,23,48,.55)';for(var crater=0;crater<4;crater++){ctx.beginPath();ctx.ellipse(-55+crater*39,-44+(crater%2)*62,22,15,.4*crater,0,Math.PI*2);ctx.fill();}
+    ctx.globalCompositeOperation='lighter';ctx.shadowColor='#75caff';ctx.shadowBlur=34;ctx.strokeStyle='rgba(190,235,255,.95)';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-56,-96);ctx.lineTo(-12,-25);ctx.lineTo(-27,34);ctx.lineTo(48,99);ctx.stroke();ctx.shadowBlur=0;ctx.restore();
+  }
+
+  // 双面须佐短暂现身，双重面甲和举臂托举陨石。
+  function drawMadaraDoubleSusanooEffect(ctx,ef,prog){
+    var fade=Math.min(1,prog*5+.25)*Math.min(1,(1-prog)*5+.25);
+    ctx.save();ctx.translate(ef.x,ef.y-12);ctx.globalAlpha=fade;ctx.globalCompositeOperation='lighter';
+    var aura=ctx.createRadialGradient(0,-110,10,0,-110,310);aura.addColorStop(0,'rgba(85,185,255,.32)');aura.addColorStop(1,'rgba(20,65,160,0)');
+    ctx.fillStyle=aura;ctx.beginPath();ctx.ellipse(0,-120,270,300,0,0,Math.PI*2);ctx.fill();ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle='#071b3e';ctx.strokeStyle='#67c7ff';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(-155,-58);ctx.lineTo(-188,-175);ctx.lineTo(-126,-265);ctx.lineTo(-44,-300);ctx.lineTo(0,-272);ctx.lineTo(44,-300);ctx.lineTo(126,-265);ctx.lineTo(188,-175);ctx.lineTo(155,-58);ctx.lineTo(90,63);ctx.lineTo(0,104);ctx.lineTo(-90,63);ctx.closePath();ctx.fill();ctx.stroke();
+    for(var face=-1;face<=1;face+=2){ctx.save();ctx.translate(face*61,-215);ctx.scale(face,1);ctx.fillStyle='#123c70';ctx.strokeStyle='#a0e5ff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-51,-23);ctx.lineTo(-70,-71);ctx.lineTo(-34,-61);ctx.lineTo(-15,-103);ctx.lineTo(0,-73);ctx.lineTo(15,-103);ctx.lineTo(34,-61);ctx.lineTo(70,-71);ctx.lineTo(51,-23);ctx.lineTo(34,28);ctx.lineTo(0,52);ctx.lineTo(-34,28);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#e4fbff';ctx.fillRect(-30,-18,18,7);ctx.fillRect(12,-18,18,7);ctx.restore();}
+    for(var ultSide=-1;ultSide<=1;ultSide+=2) drawMadaraRigidArm(ctx,ultSide,145,-115,ultSide*190,-178,ultSide*225,-230,1.05);
+    ctx.restore();
+  }
+
   function drawPlay(ctx, g) {
     var cam = camPos(g);
     var ms = CFG.MAP_SCALE;
     drawBackground(ctx, CFG.HUD_H, cam);
+    // v3.7.3：奥义全屏背景（含角色、怪物一起震动）。放在世界层之前铺满，
+    // 之后的角色/怪物/特效都画在它上面并跟着一起抖。
+    drawUltBackdrop(ctx, g);
     ctx.save();
     // 世界 -> 屏幕：先平移到 HUD 下方，再按 MAP_SCALE 放大
     ctx.translate(0, CFG.HUD_H);
@@ -561,17 +1237,52 @@
       rr(ctx, e2.x - bw / 2, e2.y - e2.radius - 26, Math.max(2, bw * Math.max(0, e2.hp / e2.maxHp)), 9, 4); ctx.fill();
     }
 
+    // 天碍震星的巨型不透明须佐和陨石画在玩家之前，避免盖住玩家红甲模型。
+    if (g.hero === 'madara') {
+      for (var mi = 0; mi < g.effects.length; mi++) {
+        var me = g.effects[mi], mp = 1 - me.t / me.ttl;
+        if (me.type === 'madara_double_susanoo_ult') drawMadaraDoubleSusanooEffect(ctx, me, mp);
+        else if (me.type === 'madara_meteor') drawMadaraMeteorEffect(ctx, me, mp);
+      }
+    }
+    if(g.hero==='madara'&&g.madaraSusanooT>0)drawMadaraSusanoo(ctx,g);
+
     // 玩家（名字统一在最后画一次）；跑动时播 4 帧跑步动画
     var p = g.player;
     var blink = g.hitFlash > 0 && Math.floor(g.hitFlash * 30) % 2 === 0;
-    if (!blink) {
+    // 完全体须佐已经包覆斑本体；不要再把普通斑模型画在须佐胸甲前面遮住躯干。
+    if (!blink && !(g.hero === 'madara' && g.madaraSusanooT > 0)) {
       var moving = g.input && (Math.abs(g.input.x) > 0.05 || Math.abs(g.input.y) > 0.05);
-      var sp = SPRITES[heroKey(g)];
+      var heroId = heroKey(g);
+      var sp = SPRITES[heroId];
       var path = sp.idle;
       var hop = 0;
       if (moving) { path = sp.run[Math.floor(animTime * 10) % 4]; hop = Math.abs(Math.sin(animTime * 15)) * 2; }
-      if (!drawSprite(ctx, path, p.x, p.y - hop, 26)) {
-        drawNinja(ctx, p.x, p.y, 24, h.color, '', { hair: h.color });
+      // 使用有四向朝向和跑步摆臂/摆腿的独立人物模型，不再旋转平面立绘。
+      drawHeroModel(ctx, heroId, p.x, p.y, !!moving, moving ? g.input.x : (g.facingX || 0), moving ? g.input.y : (g.facingY === undefined ? 1 : g.facingY));
+    }
+    if(g.hero==='madara'&&g.madaraSusanooT>0)drawMadaraSusanooForeground(ctx,g);
+
+    // v3.7.3：鸣人「影分身之术」的分身（半透明鸣人形象，只有普攻，敌人优先锁定它们）。
+    if (g.hero === 'naruto' && g.shadowClones && g.shadowClones.length) {
+      var nsp = SPRITES.naruto;
+      for (var cli = 0; cli < g.shadowClones.length; cli++) {
+        var cl = g.shadowClones[cli];
+        ctx.save();
+        ctx.globalAlpha = 0.62;
+        var clMoving = !!cl.moving;
+        drawHeroModel(ctx, 'naruto', cl.x, cl.y, clMoving,
+          cl.facingX || 0, cl.facingY === undefined ? 1 : cl.facingY);
+        ctx.restore();
+        // 分身血条
+        if (cl.hp < cl.maxHp) {
+          ctx.fillStyle = '#4a2c1c';
+          rr(ctx, cl.x - 16, cl.y - 34, 32, 5, 2.5); ctx.fill();
+          ctx.fillStyle = '#f0a34b';
+          rr(ctx, cl.x - 16, cl.y - 34, Math.max(2, 32 * Math.max(0, cl.hp / cl.maxHp)), 5, 2.5); ctx.fill();
+        }
+        // 分身小标记
+        center(ctx, '分身', cl.x, cl.y + 40, 12, '#ffe1b0', 'rgba(0,0,0,0.7)');
       }
     }
 
@@ -632,6 +1343,16 @@
         ctx.strokeStyle = hexA('#5da66c', 0.7 * (1 - prog));
         ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r * 0.75, 0, Math.PI * 2); ctx.stroke();
+      } else if(ef.type==='madara_scythe'){var sx=ef.dx||1,sy=ef.dy||0;ctx.save();ctx.translate(ef.x,ef.y);ctx.rotate(Math.atan2(sy,sx));ctx.strokeStyle='#182c4b';ctx.lineWidth=24;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(72,-20);ctx.lineTo(120,18);ctx.stroke();ctx.strokeStyle='#b9c3cc';ctx.lineWidth=9;ctx.stroke();ctx.restore();
+      } else if(ef.type==='madara_arm_sweep'){var ap=1-ef.t/ef.ttl,ae=ap*ap*(3-2*ap),handX=-145+290*ae,handY=-35-Math.sin(ap*Math.PI)*52;ctx.save();ctx.translate(ef.x,ef.y);ctx.rotate(Math.atan2(ef.dy,ef.dx));drawMadaraRigidArm(ctx,1,28,-48,handX*.52,-65+ae*18,handX,handY,0.82);ctx.restore();
+      } else if(ef.type==='madara_blade_fan'){var ap2=1-ef.t/ef.ttl,ae2=ap2*ap2*(3-2*ap2);ctx.save();ctx.translate(ef.x,ef.y);ctx.rotate(Math.atan2(ef.dy,ef.dx));ctx.globalCompositeOperation='lighter';for(var handSide=-1;handSide<=1;handSide+=2){ctx.save();ctx.globalAlpha=0.95-ap2*.45;var fromX=handSide<0?-225:225,toX=handSide<0?225:-225,fromY=handSide<0?-82:82,toY=handSide<0?-18:18;var startX=fromX+(toX-fromX)*ae2*.22,endX=fromX+(toX-fromX)*Math.min(1,ae2+.22);var trail=ctx.createLinearGradient(startX,fromY,endX,toY);trail.addColorStop(0,'rgba(205,245,255,.95)');trail.addColorStop(.48,'rgba(75,174,255,.82)');trail.addColorStop(1,'rgba(35,115,245,0)');ctx.strokeStyle=trail;ctx.lineWidth=31;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(startX,fromY);ctx.quadraticCurveTo((startX+endX)*.5,handSide<0?-155:155,endX,toY);ctx.stroke();ctx.strokeStyle='rgba(235,252,255,.95)';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(startX,fromY);ctx.quadraticCurveTo((startX+endX)*.5,handSide<0?-155:155,endX,toY);ctx.stroke();ctx.restore();}ctx.restore();
+      } else if(ef.type==='madara_double_burst'){ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle='rgba(80,185,255,'+(0.95*(1-prog))+')';ctx.lineWidth=12*(1-prog)+2;ctx.beginPath();ctx.arc(ef.x,ef.y,ef.r*(0.25+0.75*prog),0,Math.PI*2);ctx.stroke();ctx.strokeStyle='rgba(210,245,255,'+(0.75*(1-prog))+')';ctx.lineWidth=4;ctx.beginPath();ctx.arc(ef.x,ef.y,ef.r*(0.15+0.7*prog),0,Math.PI*2);ctx.stroke();ctx.restore();
+      } else if(ef.type==='madara_ground_crack'){var crp=Math.max(0,Math.min(1,ef.t/ef.ttl)),cnx=-ef.dy,cny=ef.dx;ctx.save();ctx.lineCap='round';ctx.strokeStyle='rgba(35,45,58,'+(0.95*crp)+')';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(ef.x,ef.y);ctx.lineTo(ef.x+ef.dx*ef.len,ef.y+ef.dy*ef.len);ctx.stroke();ctx.strokeStyle='rgba(110,190,255,'+(0.85*crp)+')';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(ef.x+cnx*ef.halfWidth,ef.y+cny*ef.halfWidth);ctx.lineTo(ef.x+ef.dx*ef.len+cnx*ef.halfWidth*0.35,ef.y+ef.dy*ef.len+cny*ef.halfWidth*0.35);ctx.moveTo(ef.x-cnx*ef.halfWidth,ef.y-cny*ef.halfWidth);ctx.lineTo(ef.x+ef.dx*ef.len-cnx*ef.halfWidth*0.35,ef.y+ef.dy*ef.len-cny*ef.halfWidth*0.35);ctx.stroke();ctx.restore();
+      } else if(ef.type==='madara_susanoo_slash'){var snx=-ef.dy,sny=ef.dx;ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle='rgba(105,195,255,'+(0.95*(1-prog))+')';ctx.lineWidth=ef.halfWidth*1.2;ctx.beginPath();ctx.moveTo(ef.x,ef.y);ctx.lineTo(ef.x+ef.dx*ef.len,ef.y+ef.dy*ef.len);ctx.stroke();ctx.strokeStyle='rgba(235,250,255,'+(0.95*(1-prog))+')';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(ef.x,ef.y);ctx.lineTo(ef.x+ef.dx*ef.len,ef.y+ef.dy*ef.len);ctx.stroke();ctx.restore();
+      } else if(ef.type==='madara_double_susanoo_ult'||ef.type==='madara_meteor'){continue; // 已在玩家之前绘制，仅绘一次。
+      } else if(ef.type==='madara_half_slam'){drawMadaraHalfSlamEffect(ctx,ef,prog);
+      } else if(ef.type==='madara_half_slam'){drawMadaraHalfSlamEffect(ctx,ef,prog);      } else if(ef.type==='madara_half_impact'||ef.type==='madara_meteor_impact'){ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle='rgba(125,210,255,'+(1-prog)+')';ctx.lineWidth=ef.type==='madara_meteor_impact'?28:14;ctx.beginPath();ctx.arc(ef.x,ef.y,ef.r*(0.18+0.82*prog),0,Math.PI*2);ctx.stroke();ctx.strokeStyle='rgba(235,250,255,'+(0.85*(1-prog))+')';ctx.lineWidth=5;for(var spi=0;spi<12;spi++){var sa=spi*Math.PI/6;ctx.beginPath();ctx.moveTo(ef.x+Math.cos(sa)*ef.r*0.2,ef.y+Math.sin(sa)*ef.r*0.2);ctx.lineTo(ef.x+Math.cos(sa)*ef.r*(0.65+0.35*prog),ef.y+Math.sin(sa)*ef.r*(0.65+0.35*prog));ctx.stroke();}ctx.restore();
+      } else if(ef.type==='madara_susanoo_on'||ef.type==='madara_rebirth'){ctx.save();ctx.strokeStyle='rgba(85,185,255,'+(0.9*(1-prog))+')';ctx.lineWidth=9*(1-prog)+2;for(var rr2=0;rr2<3;rr2++){ctx.beginPath();ctx.arc(ef.x,ef.y,40+rr2*30+prog*90,0,Math.PI*2);ctx.stroke();}ctx.restore();
       } else if (ef.type === 'susanoo') {
         // 须佐能乎：暗红色巨臂横扫
         ctx.strokeStyle = hexA('#9a4a4a', 1 - prog);
@@ -650,10 +1371,10 @@
       } else if (ef.type === 'big_boom') {
         // 大螺旋丸爆炸：蓝白冲击环
         ctx.fillStyle = hexA('#8fd8ff', 0.25 * (1 - prog));
-        ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r * (0.5 + 0.5 * prog), 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r * 1.5 * (0.5 + 0.5 * prog), 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = hexA('#d8f4ff', 1 - prog);
         ctx.lineWidth = 10 * (1 - prog) + 2;
-        ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r * (0.5 + 0.6 * prog), 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r * 1.5 * (0.5 + 0.6 * prog), 0, Math.PI * 2); ctx.stroke();
       } else if (ef.type === 'kirin_bolt') {
         // 麒麟落雷：从天而降的锯齿闪电
         drawKirinBolt(ctx, ef.x, ef.y, ef.tx, ef.ty, ef.seed, ef.color, 3.2, Math.max(0, 1 - prog));
@@ -684,6 +1405,52 @@
         ctx.strokeStyle = hexA('#fff1c9', 1 - prog);
         ctx.lineWidth = 5 * (1 - prog) + 2;
         ctx.beginPath(); ctx.arc(ef.x, ef.y, 24 + 54 * prog, 0, Math.PI * 2); ctx.stroke();
+      } else if (ef.type === 'fire_explosion') {
+        // 豪火球爆炸：橙色火球膨胀 + 冲击环 + 火星。
+        var fprog = 1 - ef.t / ef.ttl;
+        var fa = Math.pow(1 - fprog, 1.2);
+        var fr = ef.r * (0.35 + 0.85 * fprog);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        var fg = ctx.createRadialGradient(ef.x, ef.y, fr * 0.08, ef.x, ef.y, fr);
+        fg.addColorStop(0, 'rgba(255,250,220,' + (0.95 * fa).toFixed(3) + ')');
+        fg.addColorStop(0.35, 'rgba(255,180,70,' + (0.75 * fa).toFixed(3) + ')');
+        fg.addColorStop(0.72, 'rgba(255,90,30,' + (0.36 * fa).toFixed(3) + ')');
+        fg.addColorStop(1, 'rgba(180,40,10,0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath(); ctx.arc(ef.x, ef.y, fr, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,220,150,' + (0.9 * fa).toFixed(3) + ')';
+        ctx.lineWidth = 7 * (1 - fprog) + 1.5;
+        ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r * (0.4 + 1.0 * fprog), 0, Math.PI * 2); ctx.stroke();
+        for (var fi = 0; fi < 12; fi++) {
+          var fang = fi / 12 * Math.PI * 2 + fprog * 1.4;
+          var fd = ef.r * (0.5 + 1.1 * fprog);
+          ctx.fillStyle = 'rgba(255,' + (140 + (fi % 3) * 30) + ',50,' + (0.8 * fa).toFixed(3) + ')';
+          ctx.beginPath(); ctx.arc(ef.x + Math.cos(fang) * fd, ef.y + Math.sin(fang) * fd, 4 + (fi % 3), 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      } else if (ef.type === 'fire_breathe') {
+        // 喷出火球的一小段火舌。
+        var bprog = 1 - ef.t / ef.ttl;
+        var ba = 1 - bprog;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,170,60,' + (0.8 * ba).toFixed(3) + ')';
+        ctx.lineWidth = 9 * ba + 2; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ef.x + (ef.dx || 0) * 22, ef.y + (ef.dy || 0) * 22);
+        ctx.lineTo(ef.x + (ef.dx || 0) * (50 + 60 * bprog), ef.y + (ef.dy || 0) * (50 + 60 * bprog));
+        ctx.stroke();
+        ctx.restore();
+      } else if (ef.type === 'clone_puff') {
+        // 影分身烟雾。
+        var pprog = 1 - ef.t / ef.ttl;
+        var pa = Math.pow(1 - pprog, 1.1);
+        for (var pi2 = 0; pi2 < 6; pi2++) {
+          var pang = pi2 / 6 * Math.PI * 2 + 0.3;
+          var pdist = 16 + 46 * pprog;
+          ctx.fillStyle = 'rgba(235,230,220,' + (0.55 * pa).toFixed(3) + ')';
+          ctx.beginPath(); ctx.arc(ef.x + Math.cos(pang) * pdist, ef.y + Math.sin(pang) * pdist, 12 - 4 * pprog, 0, Math.PI * 2); ctx.fill();
+        }
       } else if (ef.type === 'sakura_ult_impact') {
         // 认真一拳命中点：由白到粉的爆裂星芒与多重冲击环。
         var ia = Math.pow(1 - prog, 1.35);
@@ -733,14 +1500,18 @@
         drawCrabShot(ctx, pr);
         continue;
       }
+      if (pr.kind === 'fireball') {
+        drawFireball(ctx, pr);
+        continue;
+      }
       if (pr.phase === 'fly') {
-        drawRasengan(ctx, pr.x, pr.y, pr.radius, animTime * 16, 1);
+        (g.hero === 'naruto' ? drawRasenshuriken(ctx, pr.x, pr.y, pr.radius * 0.667, animTime * 16, 1) : drawRasengan(ctx, pr.x, pr.y, pr.radius, animTime * 16, 1));
         // 拖尾
         ctx.fillStyle = 'rgba(143,216,255,0.25)';
-        ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.radius * 1.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2); ctx.fill();
       } else {
         // 落地旋转：球体 + 旋转弧线 + 逐渐变大
-        drawRasengan(ctx, pr.x, pr.y, pr.radius, animTime * 20, 1);
+        (g.hero === 'naruto' ? drawRasenshuriken(ctx, pr.x, pr.y, pr.radius * 0.667, animTime * 20, 1) : drawRasengan(ctx, pr.x, pr.y, pr.radius, animTime * 20, 1));
         ctx.strokeStyle = 'rgba(216,244,255,0.8)';
         ctx.lineWidth = 3;
         for (var a1 = 0; a1 < 3; a1++) {
@@ -761,6 +1532,8 @@
     if (g.hero === 'sakura') drawSakuraWorld(ctx, g);
     // 鸣人/佐助/小樱：奥义按住拖动时显示方向/选点/冲击波走廊预览
     if (C.isDragSkill(g.hero) && g.skillAim && g.skillAim.active) drawUltAimWorld(ctx, g);
+    // 佐助小技能：按住拖动火球瞄准方向
+    if (g.hero === 'sasuke' && g.fireballAim && g.fireballAim.active) drawFireballAim(ctx, g);
 
     // 角色名（保证在玩家附近可见，不被敌人挡住）
     if (g.mode === 'play') {
@@ -822,7 +1595,7 @@
     ctx.strokeStyle = ultAiming ? '#e1f5ff' : (ready ? 'rgba(160,220,255,0.7)' : 'rgba(255,255,255,0.18)'); ctx.lineWidth = ultAiming ? 4 : 3;
     ctx.beginPath(); ctx.arc(bx, by, 76, 0, Math.PI * 2); ctx.stroke();
     center(ctx, ready ? '奥义' : (g.skillCd.toFixed(1) + 's'), bx, by + 8, 24, '#ffffff', 'rgba(0,0,0,0.35)');
-    var ultHint = ready ? (dragSkill ? (ultAiming ? '松手释放' : '按住拖动') : '点击释放') : '冷却中';
+    var ultHint = ready ? (g.hero==='madara' ? '短按天碍震星 / 长按完全体双刀须佐' : (dragSkill ? (ultAiming ? '松手释放' : '按住拖动') : '点击释放')) : '冷却中';
     if (dragSkill && ready) {
       if (g.hero === 'sasuke') ultHint = ultAiming ? '松手落雷' : '拖动选点';
       else if (g.hero === 'sakura') ultHint = ultAiming ? '松手出拳' : '拖动瞄准';
@@ -877,6 +1650,43 @@
         ctx.restore();
       }
     }
+
+    // v3.7.3：小技能（佐助 火遁·豪火球 / 鸣人 影分身之术），按住拖动松手释放。
+    if (g.hero === 'sasuke' || g.hero === 'naruto' || g.hero === 'madara') drawMiniButton(ctx, g);
+  }
+
+  // 小技能按钮：同样“按住拖动、松手释放”；冷却时显示倒计时。
+  function drawMiniButton(ctx, g) {
+    var mx = MINI_BTN.x, my = MINI_BTN.y, mr = 58;
+    var isSasuke = g.hero === 'sasuke', isMadara = g.hero === 'madara';
+    var cd = isSasuke ? (g.fireballCd || 0) : (isMadara ? (g.madaraMiniCd || 0) : (g.shadowCloneCd || 0));
+    var cdMax = isSasuke ? CFG.FIREBALL_CD : (isMadara ? CFG.MADARA_MINI_CD : CFG.SHADOW_CLONE_CD);
+    var ready = cd <= 0.001;
+    var aiming = isSasuke && g.fireballAim && g.fireballAim.active;
+    ctx.save();
+    ctx.fillStyle = aiming ? 'rgba(214,96,32,0.96)' : (isSasuke ? (ready ? 'rgba(150,70,30,0.9)' : 'rgba(60,42,34,0.86)')
+      : (ready ? 'rgba(140,96,36,0.9)' : 'rgba(52,46,40,0.86)'));
+    ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
+    if (!ready && cd > 0) {
+      var frac = cd / cdMax;
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath(); ctx.moveTo(mx, my);
+      ctx.arc(mx, my, mr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.strokeStyle = aiming ? '#ffd9a6' : (ready ? (isSasuke ? 'rgba(255,170,90,0.85)' : 'rgba(255,220,150,0.85)') : 'rgba(255,255,255,0.18)');
+    ctx.lineWidth = aiming ? 4 : 3;
+    ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.stroke();
+    center(ctx, isSasuke ? '火球' : (isMadara ? (g.madaraSusanooT>0?'须佐地裂斩':'半身须佐') : '分身'), mx, my - 2, isMadara ? 15 : 22, '#ffffff', 'rgba(0,0,0,0.45)');
+    var hint = ready ? (isSasuke ? (aiming ? '松手发射' : '拖动瞄准') : '点击释放') : (cd.toFixed(1) + 's');
+    center(ctx, hint, mx, my + 24, 14, aiming ? '#ffffff' : (ready ? '#ffe0b8' : '#cfc6bb'), 'rgba(0,0,0,0.5)');
+    // 鸣人：显示当前分身数量与继承比例
+    if (!isSasuke) {
+      var cnt = C.shadowCloneCount ? C.shadowCloneCount(g) : 2;
+      var inh = C.shadowCloneInherit ? Math.round(C.shadowCloneInherit(g) * 100) : 50;
+      center(ctx, cnt + '个·' + inh + '%', mx, my + 43, 12, '#ffe6c4', 'rgba(0,0,0,0.55)');
+    }
+    ctx.restore();
   }
 
   function drawBanner(ctx, g) {
@@ -934,7 +1744,7 @@
     ctx.fillStyle = 'rgba(0,0,0,0.72)';
     ctx.fillRect(0, 0, W, H);
     center(ctx, win ? '胜利！' : '挑战结束', W / 2, 500, 64, win ? '#ffe38a' : '#ffffff', 'rgba(0,0,0,0.6)');
-    center(ctx, win ? '你击败了天道佩恩' : '你被佩恩击败了', W / 2, 560, 28, '#f5d18a');
+    center(ctx, win ? '你击败了天道佩恩' : (g.deathMessage || ('你被' + (g.killerName || '未知敌人') + '击杀')), W / 2, 560, 28, '#f5d18a');
     var mm = Math.floor(g.time / 60), ss = Math.floor(g.time % 60);
     center(ctx, '生存时间 ' + pad2(mm) + ':' + pad2(ss) + ' · 击败 ' + g.killCount + ' 个敌人', W / 2, 625, 22, '#c5d3d0');
     center(ctx, '击败佩恩 ' + g.painKilled + '/6', W / 2, 660, 22, '#c5d3d0');
@@ -1218,6 +2028,18 @@
         ctx.beginPath(); ctx.arc(d.startX + (p.x - d.startX) * t, d.startY + (p.y - d.startY) * t, 18 - k * 3, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
+      // v3.7.3：樱花跃冲刺期间无敌——身上套一层金粉色护罩。
+      if (C.isPlayerInvulnerable && C.isPlayerInvulnerable(g)) {
+        var ipulse = 0.5 + 0.5 * Math.sin(animTime * 22);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,238,170,' + (0.55 + 0.35 * ipulse).toFixed(3) + ')';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 40 + ipulse * 4, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,150,200,' + (0.35 + 0.2 * ipulse).toFixed(3) + ')';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 52 - ipulse * 4, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
     }
     if (g.sakuraAim && g.sakuraAim.active) {
       var dx = g.sakuraAim.dx, dy = g.sakuraAim.dy;
@@ -1497,6 +2319,42 @@
     ctx.restore();
   }
 
+  // 佐助小技能「火遁·豪火球」的拖动瞄准：橙色虚线 + 方向箭头 + 爆炸范围预览圈。
+  function drawFireballAim(ctx, g) {
+    var aim = g.fireballAim;
+    if (!aim || !aim.active) return;
+    var dx = aim.dx, dy = aim.dy;
+    var len = Math.sqrt(dx * dx + dy * dy);
+    if (len <= 4) return;
+    var ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+    var p = g.player;
+    var range = C.fireballRange ? C.fireballRange(g) : CFG.FIREBALL_RANGE;
+    var ex = p.x + ux * range, ey = p.y + uy * range;
+    var rad = C.fireballExplosionRadius ? C.fireballExplosionRadius(g) : CFG.FIREBALL_EXPLOSION_RADIUS;
+    ctx.save();
+    // 爆炸范围预览圈（远端点）
+    ctx.strokeStyle = 'rgba(255,170,80,0.35)'; ctx.lineWidth = 3;
+    ctx.setLineDash([12, 10]);
+    ctx.beginPath(); ctx.arc(ex, ey, rad, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    // 瞄准虚线
+    ctx.strokeStyle = 'rgba(255,190,90,0.95)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.setLineDash([16, 12]); ctx.lineDashOffset = -animTime * 90;
+    ctx.beginPath(); ctx.moveTo(p.x + ux * 34, p.y + uy * 34); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.setLineDash([]);
+    // 方向箭头
+    ctx.fillStyle = 'rgba(255,210,120,0.98)';
+    ctx.beginPath();
+    ctx.moveTo(ex + ux * 24, ey + uy * 24);
+    ctx.lineTo(ex - ux * 6 + nx * 14, ey - uy * 6 + ny * 14);
+    ctx.lineTo(ex - ux * 6 - nx * 14, ey - uy * 6 - ny * 14);
+    ctx.closePath(); ctx.fill();
+    // 玩家脚下的小火圈
+    ctx.strokeStyle = 'rgba(255,180,80,0.7)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 30, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
   function drawUltAimWorld(ctx, g) {
     var aim = g.skillAim;
     if (!aim || !aim.active) return;
@@ -1735,6 +2593,116 @@
     ctx.restore();
   }
 
+  // 佐助小技能「火遁·豪火球」的火球：大团橙色火焰 + 旋转火舌 + 拖尾。
+  function drawFireball(ctx, p) {
+    var x = p.x, y = p.y, r = p.radius || 34;
+    var sp = Math.sqrt(p.vx * p.vx + p.vy * p.vy) || 1;
+    var ang = Math.atan2(p.vy, p.vx);
+    // 飞行时产生轻微上下摆动、脉冲缩放与持续旋转，让火球有明显的运动感。
+    var pulse = 1 + Math.sin(animTime * 18) * 0.075;
+    var bob = Math.sin(animTime * 22) * 2.5;
+    var spin = animTime * 8;
+    y += bob;
+    r *= pulse;
+    ctx.save();
+    // 多层动态尾焰：随飞行速度拉长，火舌不断抖动并向后喷射。
+    ctx.translate(x, y); ctx.rotate(ang);
+    var tailLen = r * (3.1 + Math.sin(animTime * 20) * 0.35);
+    var tail = ctx.createLinearGradient(0, 0, -tailLen, 0);
+    tail.addColorStop(0, 'rgba(255,235,130,0.98)');
+    tail.addColorStop(0.28, 'rgba(255,150,45,0.82)');
+    tail.addColorStop(0.68, 'rgba(255,75,18,0.38)');
+    tail.addColorStop(1, 'rgba(200,35,5,0)');
+    ctx.fillStyle = tail;
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.88);
+    ctx.quadraticCurveTo(-tailLen * 0.38, -r * (0.9 + Math.sin(animTime * 17) * 0.16), -tailLen, Math.sin(animTime * 13) * r * 0.18);
+    ctx.quadraticCurveTo(-tailLen * 0.38, r * (0.9 + Math.cos(animTime * 16) * 0.16), 0, r * 0.88);
+    ctx.closePath(); ctx.fill();
+    // 两道短促的喷射火舌。
+    for (var t = 0; t < 2; t++) {
+      var flick = Math.sin(animTime * 25 + t * 2.4);
+      ctx.fillStyle = t ? 'rgba(255,90,20,0.55)' : 'rgba(255,220,100,0.75)';
+      ctx.beginPath();
+      ctx.ellipse(-r * (1.25 + t * 0.7), flick * r * 0.25, r * (1.15 + Math.abs(flick) * 0.25), r * (0.2 + t * 0.06), flick * 0.12, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    // 火球本体持续旋转，外圈火焰沿切线流动。
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(spin);
+    var g1 = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r * 1.35);
+    g1.addColorStop(0, '#fffbe0');
+    g1.addColorStop(0.3, '#ffd75e');
+    g1.addColorStop(0.62, '#ff8a2a');
+    g1.addColorStop(1, 'rgba(190,45,10,0.5)');
+    ctx.fillStyle = g1;
+    ctx.beginPath(); ctx.arc(0, 0, r * 1.05, 0, Math.PI * 2); ctx.fill();
+    for (var i = 0; i < 9; i++) {
+      var a = animTime * 5 + i * Math.PI * 2 / 9;
+      var len = r * (1.18 + 0.42 * Math.abs(Math.sin(animTime * 12 + i)));
+      ctx.strokeStyle = i % 2 ? 'rgba(255,115,35,0.8)' : 'rgba(255,220,105,0.9)';
+      ctx.lineWidth = 4 + (i % 3);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * r * 0.72, Math.sin(a) * r * 0.72);
+      ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,252,235,0.96)';
+    ctx.beginPath(); ctx.arc(-r * 0.3, -r * 0.32, r * 0.22, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // 风遁·螺旋手里剑：中心螺旋丸 + 多层风刃/旋风翼片，持续高速旋转。
+  // 仅改变鸣人奥义的视觉表现，不改弹道、碰撞、伤害或冷却。
+  function drawRasenshuriken(ctx, x, y, r, spin, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(spin * 0.72);
+    ctx.globalAlpha = alpha;
+    ctx.globalCompositeOperation = 'lighter';
+    var pulse = 1 + Math.sin(animTime * 17) * 0.045;
+    var outer = r * 2.55 * pulse;
+    var halo = ctx.createRadialGradient(0, 0, r * 0.25, 0, 0, outer);
+    halo.addColorStop(0, 'rgba(235,252,255,0.52)');
+    halo.addColorStop(0.42, 'rgba(113,211,255,0.22)');
+    halo.addColorStop(1, 'rgba(75,160,255,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(0, 0, outer, 0, Math.PI * 2); ctx.fill();
+    for (var wi = 0; wi < 8; wi++) {
+      var wa = wi * Math.PI / 4;
+      var wobble = Math.sin(animTime * 20 + wi * 1.7) * r * 0.10;
+      var inner = r * 0.48;
+      var tip = outer * (0.92 + 0.06 * Math.sin(animTime * 13 + wi));
+      ctx.save(); ctx.rotate(wa);
+      var blade = ctx.createLinearGradient(inner, 0, tip, 0);
+      blade.addColorStop(0, 'rgba(245,255,255,0.92)');
+      blade.addColorStop(0.45, 'rgba(154,226,255,0.76)');
+      blade.addColorStop(1, 'rgba(75,166,255,0.04)');
+      ctx.fillStyle = blade;
+      ctx.beginPath();
+      ctx.moveTo(inner, -r * 0.20);
+      ctx.quadraticCurveTo(r * 0.95, -r * (0.55 + wobble / r), tip, 0);
+      ctx.quadraticCurveTo(r * 0.98, r * (0.52 + wobble / r), inner, r * 0.20);
+      ctx.quadraticCurveTo(r * 0.78, 0, inner, -r * 0.20);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(224,249,255,0.82)';
+      ctx.lineWidth = Math.max(1.5, r * 0.045); ctx.stroke();
+      ctx.restore();
+    }
+    for (var wr = 0; wr < 3; wr++) {
+      ctx.strokeStyle = 'rgba(213,247,255,' + (0.62 - wr * 0.13) + ')';
+      ctx.lineWidth = Math.max(2, r * (0.075 - wr * 0.012));
+      ctx.beginPath();
+      ctx.arc(0, 0, r * (0.82 + wr * 0.24), spin * (wr % 2 ? -1 : 1) + wr, spin * (wr % 2 ? -1 : 1) + wr + 2.15);
+      ctx.stroke();
+    }
+    ctx.restore();
+    drawRasengan(ctx, x, y, r * 0.72, spin * 1.35, alpha);
+  }
+
   // 螺旋丸（蓝色旋转球）：球体 + 3 条旋转弧线 + 高光
   function drawRasengan(ctx, x, y, r, spin, alpha) {
     ctx.save();
@@ -1893,7 +2861,7 @@
   }
 
   var render = {
-    W: W, H: H, JOY_CENTER: JOY_CENTER, ATTACK_BTN: ATTACK_BTN, SKILL_BTN: SKILL_BTN,
+    W: W, H: H, JOY_CENTER: JOY_CENTER, ATTACK_BTN: ATTACK_BTN, SKILL_BTN: SKILL_BTN, MINI_BTN: MINI_BTN,
     CARD_NARUTO: CARD_NARUTO, CARD_HASHI: CARD_HASHI,
     drawLevelSelect: drawLevelSelect, drawSelect: drawSelect, drawHud: drawHud, drawPlay: drawPlay, drawOver: drawOver,
     drawLevelUp: drawLevelUp, hitUpgrade: hitUpgrade, hitHero: hitHero, hitLevel: hitLevel,
